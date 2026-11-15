@@ -20,9 +20,17 @@ public interface ScreeningRecordRepository
             ScreeningStatus status,
             LocalDateTime date
     );
-    
-    Optional<ScreeningRecord>
-    findTopByBeneficiaryIdOrderByCreatedAtDesc(
-            Long beneficiaryId
+
+    /**
+     * True when ANY screening (regardless of status) exists for this beneficiary
+     * after the given date. Used to enforce the 2-year re-screening window.
+     */
+    boolean existsByBeneficiaryIdAndScreeningDateAfter(
+            Long beneficiaryId,
+            LocalDateTime date
     );
+
+    /** All screenings for a beneficiary, newest first — used for the history modal. */
+    java.util.List<ScreeningRecord>
+    findByBeneficiaryIdOrderByScreeningDateDesc(Long beneficiaryId);
 }

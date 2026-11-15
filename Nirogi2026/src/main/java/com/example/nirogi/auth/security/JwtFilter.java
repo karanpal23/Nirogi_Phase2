@@ -91,9 +91,16 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        return path.equals("/auth/login")
+        // Public API endpoints (no JWT required)
+        if (path.equals("/api/v1/auth/login")
                 || path.startsWith("/swagger-ui")
-                || path.startsWith("/v3/api-docs");
+                || path.startsWith("/v3/api-docs")) {
+            return true;
+        }
+
+        // Static Angular assets: anything that does NOT start with /api/
+        // is served from resources/static (index.html, *.js, *.css, etc.)
+        return !path.startsWith("/api/");
     }
 
     @Override

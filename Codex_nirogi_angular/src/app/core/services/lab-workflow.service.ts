@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import { apiUrl } from '../http/api-url';
 import {
@@ -38,11 +38,9 @@ export class LabWorkflowService {
 
   testsByReference(referenceId: string): Observable<LabTestRecord[]> {
     const encodedReference = encodeURIComponent(referenceId);
-
-    return this.http.get<LabTestsApiResponse>(apiUrl(`/lab/tests/${encodedReference}`)).pipe(
-      catchError(() => this.http.get<LabTestsApiResponse>(apiUrl(`/lab/order/${encodedReference}`))),
-      map((response) => this.normalizeLabTests(response)),
-    );
+    return this.http
+      .get<LabTestsApiResponse>(apiUrl(`/lab/tests/${encodedReference}`))
+      .pipe(map((response) => this.normalizeLabTests(response)));
   }
 
   private normalizeLabTests(response: LabTestsApiResponse): LabTestRecord[] {

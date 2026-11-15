@@ -19,16 +19,16 @@ li {
 span {
   height: 0.35rem;
   border-radius: 999px;
-  background: #dce5ec;
+  background: #f8dfc6;
 }
 
 .is-active span,
 .is-complete span {
-  background: var(--teal-600);
+  background: var(--haryana-orange-600);
 }
 
 .is-active p {
-  color: var(--teal-800);
+  color: var(--haryana-orange-800);
 }
 
 p {

@@ -15,7 +15,8 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-router.component').then((m) => m.DashboardRouterComponent),
         data: { roles: ['SUPERADMIN', 'ADMIN', 'DOCTOR', 'NODAL_OFFICER'] },
       },
       {
@@ -38,7 +39,7 @@ export const routes: Routes = [
           import('./features/screening-data/screening-data-editor.page').then(
             (m) => m.ScreeningDataEditorPage,
           ),
-        data: { roles: ['SUPERADMIN', 'DOCTOR'] },
+        data: { roles: ['SUPERADMIN', 'DOCTOR', 'NODAL_OFFICER'] },
       },
       {
         path: 'lab',

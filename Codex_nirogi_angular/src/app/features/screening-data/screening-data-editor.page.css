@@ -1,14 +1,14 @@
 .lookup {
   display: grid;
   grid-template-columns: minmax(14rem, 1fr) minmax(14rem, 1fr) auto;
-  gap: 1rem;
+  gap: 0.75rem;
   align-items: end;
 }
 
 .alert,
 .existing,
 .editor {
-  margin-block-start: 1rem;
+  margin-block-start: 0.75rem;
 }
 
 h2,
@@ -18,34 +18,39 @@ p {
 }
 
 .panel__header p {
-  margin-block-start: 0.2rem;
+  margin-block-start: 0.15rem;
   color: var(--ink-500);
+  font-size: 0.78rem;
 }
 
 .patient-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-block-end: 1rem;
+  gap: 0.65rem;
+  margin-block-end: 0.75rem;
 }
 
 .patient-grid div {
   display: grid;
-  gap: 0.25rem;
-  padding: 1rem;
+  gap: 0.15rem;
+  padding: 0.55rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: 0.4rem;
   background: var(--surface-soft);
+  font-size: 0.85rem;
 }
 
 .patient-grid span {
   color: var(--ink-500);
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   font-weight: 720;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .patient-grid strong {
   color: var(--ink-900);
+  font-size: 0.88rem;
 }
 
 .existing-grid {
@@ -75,7 +80,7 @@ pre {
   margin: 0;
   padding: 0.75rem;
   color: var(--ink-700);
-  background: #f3f7f9;
+  background: var(--haryana-orange-50);
   white-space: pre-wrap;
 }
 

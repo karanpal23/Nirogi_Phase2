@@ -31,6 +31,8 @@ public interface MasterDataService {
     // IMPORT
     ImportResultDTO importDistricts(MultipartFile file, Long adminId) throws Exception;
 
+    ImportResultDTO importFacilities(MultipartFile file, Long adminId) throws Exception;
+
     // FETCH
     MasterDataResponseDTO getAllMasterData();
 

@@ -26,11 +26,11 @@
 }
 
 .tone-info {
-  color: #075f86;
-  background: #dff4ff;
+  color: var(--haryana-green-800);
+  background: var(--haryana-green-100);
 }
 
 .tone-neutral {
   color: #42526b;
-  background: #edf2f7;
+  background: #f4eee8;
 }

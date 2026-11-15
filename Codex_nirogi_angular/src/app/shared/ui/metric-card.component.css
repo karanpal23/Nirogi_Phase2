@@ -1,26 +1,70 @@
 .metric {
   display: flex;
-  gap: 0.85rem;
+  gap: 0.75rem;
   align-items: flex-start;
-  min-height: 8.75rem;
-  padding: 1rem;
+  min-height: 6.25rem;
+  height: 100%;
+  padding: 0.85rem 0.9rem;
   border: 1px solid var(--line);
+  border-top: 3px solid var(--haryana-orange-600);
   border-radius: 0.5rem;
   background: var(--surface);
   box-shadow: var(--shadow-soft);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.metric:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 1.1rem 2.4rem rgb(117 78 42 / 0.14);
+}
+
+.metric.tone-success {
+  border-top-color: var(--haryana-green-600);
+}
+
+.metric.tone-info {
+  border-top-color: var(--blue-600);
+}
+
+.metric.tone-warning {
+  border-top-color: var(--warning);
 }
 
 .metric__icon {
   display: grid;
   place-items: center;
-  flex: 0 0 2.55rem;
-  width: 2.55rem;
-  height: 2.55rem;
-  border-radius: 0.5rem;
-  color: var(--teal-800);
-  background: var(--teal-100);
-  font-size: 1.25rem;
-  font-weight: 800;
+  flex: 0 0 2.35rem;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.55rem;
+  color: var(--haryana-orange-800);
+  background: var(--haryana-orange-100);
+}
+
+.metric__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.metric__icon.tone-success {
+  color: var(--haryana-green-800);
+  background: var(--haryana-green-100);
+}
+
+.metric__icon.tone-info {
+  color: #0d4a8f;
+  background: #dfeaf9;
+}
+
+.metric__icon.tone-warning {
+  color: #8a4a04;
+  background: #f9e9d7;
+}
+
+.metric__body {
+  min-width: 0;
 }
 
 p,
@@ -29,10 +73,22 @@ small {
   color: var(--ink-500);
 }
 
+p {
+  font-size: 0.78rem;
+  font-weight: 680;
+}
+
 strong {
   display: block;
-  margin: 0.35rem 0;
+  margin: 0.2rem 0;
   color: var(--ink-900);
-  font-size: 1.85rem;
+  font-size: 1.55rem;
+  font-weight: 780;
   line-height: 1;
+  font-variant-numeric: proportional-nums;
+}
+
+small {
+  font-size: 0.72rem;
+  font-weight: 620;
 }

@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiBaseUrl: '',
+  apiBaseUrl: '/api/v1',
   wsBaseUrl: '',
   requestTimeoutMs: 30000,
 };

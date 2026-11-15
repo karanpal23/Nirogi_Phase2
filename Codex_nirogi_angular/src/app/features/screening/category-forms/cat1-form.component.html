@@ -1,19 +1,102 @@
 <form class="category-form" [formGroup]="form">
   @for (section of definition.sections; track section.sectionName) {
-    <fieldset [formGroupName]="section.sectionName">
-      <legend>{{ section.sectionName }}</legend>
-      <div class="field-grid">
-        @for (field of section.fields; track field) {
-          <label class="field">
-            <span>{{ field }}</span>
-            @if (isLongTextField(section.sectionName, field)) {
-              <textarea [formControlName]="field"></textarea>
-            } @else {
-              <input [formControlName]="field" />
+    <div class="section-accordion">
+      <button type="button" class="section-header" (click)="toggleSection(section.sectionName)">
+        <span>{{ section.sectionName }}</span>
+        <span class="section-chevron">{{ openSections().has(section.sectionName) ? '∧' : '∨' }}</span>
+      </button>
+      @if (openSections().has(section.sectionName)) {
+        <fieldset [formGroupName]="section.sectionName" class="section-body">
+          @if (section.sectionName === 'Mandatory Investigations') {
+            <p class="lab-note">Tick the checkbox next to a field name to send it for lab testing.</p>
+          }
+          <div class="field-grid">
+            @for (field of section.fields; track field) {
+              <div class="field" [class.field--lab-pending]="disabledFields().has(field)">
+                <div class="field-label-row">
+                  @if (getLabTestForField(field); as labTest) {
+                    <input
+                      type="checkbox"
+                      class="lab-checkbox"
+                      [class.lab-checkbox--active]="labTestsSelected().has(labTest)"
+                      [checked]="labTestsSelected().has(labTest)"
+                      (change)="toggleLabTest(labTest)"
+                      [attr.aria-label]="'Send ' + field + ' to lab'"
+                    />
+                  }
+                  <span class="field-label">{{ field }}</span>
+                </div>
+                @if (fieldConfig[field]; as cfg) {
+                  @if (cfg.kind === 'multiselect') {
+                    @if (cfg.pendingOptionField; as pendingOptionField) {
+                      <div class="diagnosis-picker">
+                        <select [formControlName]="pendingOptionField">
+                          <option value="">+ Add diagnosis</option>
+                          @for (opt of cfg.options; track opt) {
+                            @if (!isOptionSelected(section.sectionName, field, opt)) {
+                              <option [value]="opt">{{ opt }}</option>
+                            }
+                          }
+                        </select>
+                        @if (cfg.pendingStatusField; as pendingStatusField) {
+                          @if (form.get([section.sectionName, pendingOptionField])?.value &&
+                               form.get([section.sectionName, pendingOptionField])?.value !== 'None') {
+                            <select [formControlName]="pendingStatusField">
+                              <option value="">Status</option>
+                              @for (statusOpt of cfg.statusOptions ?? []; track statusOpt) {
+                                <option [value]="statusOpt">{{ statusOpt }}</option>
+                              }
+                            </select>
+                          }
+                        }
+                        <button type="button" class="add-btn" (click)="addDiagnosis(section.sectionName, field)">Add</button>
+                      </div>
+                    }
+                    @if (selectedOptions(section.sectionName, field).length) {
+                      <div class="diagnosis-list">
+                        @for (opt of selectedOptions(section.sectionName, field); track opt) {
+                          <div class="diagnosis-row">
+                            <span>{{ optionStatus(section.sectionName, field, opt) ? opt + ' — ' + optionStatus(section.sectionName, field, opt) : opt }}</span>
+                            <button
+                              type="button"
+                              class="remove-link"
+                              (click)="toggleOption(section.sectionName, field, opt)"
+                              [attr.aria-label]="'Remove ' + opt"
+                            >Remove</button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  } @else {
+                    <select [formControlName]="field">
+                      <option value="">Select an option</option>
+                      @for (opt of cfg.options; track opt) {
+                        <option [value]="opt">{{ opt }}</option>
+                      }
+                    </select>
+                    @if (form.get([section.sectionName, field])?.invalid && form.get([section.sectionName, field])?.touched) {
+                      <span class="field-error">Required</span>
+                    }
+                  }
+                } @else if (isLongTextField(section.sectionName, field)) {
+                  <textarea [formControlName]="field"
+                    [attr.placeholder]="disabledFields().has(field) ? 'Will be entered via lab workflow' : null">
+                  </textarea>
+                  @if (form.get([section.sectionName, field])?.invalid && form.get([section.sectionName, field])?.touched) {
+                    <span class="field-error">Required</span>
+                  }
+                } @else {
+                  <input [formControlName]="field"
+                    [attr.placeholder]="disabledFields().has(field) ? 'Via lab workflow' : null" />
+                }
+                @if (disabledFields().has(field)) {
+                  <span class="lab-pending-tag">Pending Lab</span>
+                }
+              </div>
             }
-          </label>
-        }
-      </div>
-    </fieldset>
+          </div>
+        </fieldset>
+      }
+    </div>
   }
 </form>

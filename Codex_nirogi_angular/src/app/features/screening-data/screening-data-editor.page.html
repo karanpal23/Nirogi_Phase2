@@ -19,7 +19,12 @@
       </select>
     </label>
     <div class="button-row">
-      <button type="submit" class="secondary-button" [disabled]="lookupForm.controls.referenceId.invalid || loading()">
+      <button
+        type="submit"
+        class="secondary-button"
+        [disabled]="lookupForm.controls.referenceId.invalid || loading()"
+        [attr.aria-busy]="loading() ? 'true' : null"
+      >
         {{ loading() ? 'Loading...' : 'Load record' }}
       </button>
     </div>
@@ -76,7 +81,13 @@
       </div>
       <div class="button-row">
         <button type="button" class="secondary-button" (click)="cancelEdit()">Cancel</button>
-        <button type="button" class="primary-button" [disabled]="lookupForm.invalid || saving()" (click)="save()">
+        <button
+          type="button"
+          class="primary-button"
+          [disabled]="lookupForm.invalid || saving()"
+          [attr.aria-busy]="saving() ? 'true' : null"
+          (click)="save()"
+        >
           {{ saving() ? 'Saving...' : 'Save update' }}
         </button>
       </div>

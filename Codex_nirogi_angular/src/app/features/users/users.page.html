@@ -1,87 +1,245 @@
 <app-page-header
   eyebrow="Access control"
   title="User management"
-  subtitle="Create role-scoped users mapped to district, facility, facility type, and designation master data."
-/>
+  subtitle="View, create, and manage role-scoped users."
+>
+  <button type="button" class="primary-button" (click)="openAddDialog()">+ Add user</button>
+</app-page-header>
 
+<!-- Filter bar -->
 <section class="panel">
-  <form class="panel__body user-form" [formGroup]="form" (ngSubmit)="create()">
+  <form class="filter-bar panel__body" [formGroup]="filterForm" (ngSubmit)="applyFilter()">
     <label class="field">
       <span>Role</span>
       <select formControlName="role">
+        <option [ngValue]="null">All roles</option>
         @for (role of roles; track role) {
           <option [ngValue]="role">{{ role }}</option>
         }
       </select>
     </label>
 
-    <label class="field"><span>First name</span><input formControlName="firstName" /></label>
-    <label class="field"><span>Last name</span><input formControlName="lastName" /></label>
-    <label class="field"><span>Mobile</span><input formControlName="mobile" /></label>
-    <label class="field"><span>Email</span><input type="email" formControlName="email" /></label>
-
     <label class="field">
-      <span>Designation</span>
-      <select formControlName="designationId">
-        <option [ngValue]="null">Select designation</option>
-        @for (designation of masterData()?.designations ?? []; track designation.id) {
-          <option [ngValue]="designation.id">{{ designation.name }}</option>
-        }
+      <span>Status</span>
+      <select formControlName="isActive">
+        <option [ngValue]="null">All</option>
+        <option [ngValue]="true">Active</option>
+        <option [ngValue]="false">Inactive</option>
       </select>
     </label>
 
-    <label class="field">
-      <span>District</span>
-      <select formControlName="districtId">
-        <option [ngValue]="null">Select district</option>
-        @for (district of masterData()?.districts ?? []; track district.id) {
-          <option [ngValue]="district.id">{{ district.name }}</option>
-        }
-      </select>
-    </label>
+    @if (isSuperAdmin()) {
+      <label class="field">
+        <span>District</span>
+        <select formControlName="districtId">
+          <option [ngValue]="null">All districts</option>
+          @for (d of masterData()?.districts ?? []; track d.id) {
+            <option [ngValue]="d.id">{{ d.name }}</option>
+          }
+        </select>
+      </label>
+    }
 
-    <label class="field">
-      <span>Facility type</span>
-      <select formControlName="facilityTypeId">
-        <option [ngValue]="null">Select facility type</option>
-        @for (facilityType of masterData()?.facilityTypes ?? []; track facilityType.id) {
-          <option [ngValue]="facilityType.id">{{ facilityType.name }}</option>
-        }
-      </select>
-    </label>
-
-    <label class="field">
-      <span>Facility</span>
-      <select formControlName="facilityId">
-        <option [ngValue]="null">Select facility</option>
-        @for (facility of facilities(); track facility.id) {
-          <option [ngValue]="facility.id">{{ facility.name }}</option>
-        }
-      </select>
-    </label>
-
-    <div class="button-row">
-      <button type="submit" class="primary-button" [disabled]="form.invalid || saving()">
-        {{ saving() ? 'Creating...' : 'Create user' }}
-      </button>
+    <div class="filter-actions">
+      <button type="submit" class="secondary-button" [disabled]="listLoading()">Search</button>
     </div>
   </form>
 </section>
 
-@if (created(); as user) {
-  <section class="panel created">
-    <div class="panel__header">
-      <div>
-        <h2>Created user</h2>
-        <p>{{ user.firstName }} {{ user.lastName }} - {{ user.username }}</p>
+<!-- Users table -->
+<section class="panel users-panel">
+  @if (listLoading()) {
+    <p class="muted panel__body">Loading users...</p>
+  } @else if (users().length === 0) {
+    <p class="muted panel__body">No users found.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Mobile</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id) {
+            <tr [class.inactive-row]="!user.isActive">
+              <td>{{ fullName(user) }}</td>
+              <td class="mono">{{ user.username }}</td>
+              <td><app-status-chip [label]="user.role" tone="neutral" /></td>
+              <td>{{ user.mobile }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <app-status-chip
+                  [label]="user.isActive ? 'Active' : 'Inactive'"
+                  [tone]="user.isActive ? 'success' : 'danger'"
+                />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  [class]="user.isActive ? 'danger-button sm' : 'primary-button sm'"
+                  [disabled]="actionLoading() === user.id"
+                  (click)="toggleActive(user)"
+                >
+                  @if (actionLoading() === user.id) {
+                    ...
+                  } @else {
+                    {{ user.isActive ? 'Disable' : 'Enable' }}
+                  }
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (totalPages > 1) {
+      <div class="pagination panel__body">
+        <button
+          type="button"
+          class="secondary-button sm"
+          [disabled]="page() === 0"
+          (click)="goToPage(page() - 1)"
+        >
+          Prev
+        </button>
+        <span class="muted">Page {{ page() + 1 }} of {{ totalPages }}</span>
+        <button
+          type="button"
+          class="secondary-button sm"
+          [disabled]="page() + 1 >= totalPages"
+          (click)="goToPage(page() + 1)"
+        >
+          Next
+        </button>
       </div>
-      <app-status-chip [label]="user.role" tone="success" />
-    </div>
-    <div class="panel__body button-row">
-      <button type="button" class="danger-button" (click)="disable(user)" [disabled]="disabling()">Disable user</button>
-      @if (message()) {
-        <span class="muted">{{ message() }}</span>
+    }
+  }
+
+  @if (listMessage()) {
+    <p class="alert panel__body">{{ listMessage() }}</p>
+  }
+</section>
+
+<!-- Add user dialog (native <dialog>) -->
+<dialog #addDialog class="add-dialog" (click)="$event.target === $event.currentTarget && closeAddDialog()">
+  <div class="dialog-content">
+    <header class="dialog-header">
+      <h2>Add new user</h2>
+      <button type="button" class="close-btn" (click)="closeAddDialog()" aria-label="Close">&times;</button>
+    </header>
+
+    <form [formGroup]="addForm" (ngSubmit)="create()" class="dialog-form">
+      <label class="field">
+        <span>Role <span class="req">*</span></span>
+        <select formControlName="role">
+          @for (role of roles; track role) {
+            <option [ngValue]="role">{{ role }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>First name <span class="req">*</span></span>
+        <input formControlName="firstName" />
+        @if (addForm.controls.firstName.invalid && addForm.controls.firstName.touched) {
+          <small class="field-error">First name is required.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Last name <span class="req">*</span></span>
+        <input formControlName="lastName" />
+        @if (addForm.controls.lastName.invalid && addForm.controls.lastName.touched) {
+          <small class="field-error">Last name is required.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Mobile <span class="req">*</span></span>
+        <input formControlName="mobile" placeholder="e.g. 9876543210 or +91 98765 43210" />
+        @if (addForm.controls.mobile.invalid && addForm.controls.mobile.touched) {
+          <small class="field-error">Enter a 10-digit mobile number (a +91 country code is fine).</small>
+        } @else {
+          <small class="field-hint">Spaces, dashes and +91 are fine - just needs 10 digits</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Email <span class="req">*</span></span>
+        <input type="email" formControlName="email" />
+        @if (addForm.controls.email.invalid && addForm.controls.email.touched) {
+          <small class="field-error">Enter a valid email address.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Designation</span>
+        <select formControlName="designationId">
+          <option [ngValue]="null">Select designation</option>
+          @for (d of masterData()?.designations ?? []; track d.id) {
+            <option [ngValue]="d.id">{{ d.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>District</span>
+        <select formControlName="districtId">
+          <option [ngValue]="null">Select district</option>
+          @for (d of masterData()?.districts ?? []; track d.id) {
+            <option [ngValue]="d.id">{{ d.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Facility type</span>
+        <select formControlName="facilityTypeId">
+          <option [ngValue]="null">Select facility type</option>
+          @for (ft of masterData()?.facilityTypes ?? []; track ft.id) {
+            <option [ngValue]="ft.id">{{ ft.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Facility</span>
+        <select formControlName="facilityId">
+          <option [ngValue]="null">Select facility</option>
+          @for (f of addFacilities(); track f.id) {
+            <option [ngValue]="f.id">{{ f.name }}</option>
+          }
+        </select>
+      </label>
+
+      @if (formMessage()) {
+        <p class="alert dialog-alert">{{ formMessage() }}</p>
+      } @else if (addForm.invalid && addForm.touched) {
+        <p class="field-hint dialog-alert">Create user is disabled until these are fixed: {{ invalidFieldLabels.join(', ') }}.</p>
       }
-    </div>
-  </section>
-}
+
+      <div class="dialog-footer">
+        <button type="button" class="ghost-button" (click)="closeAddDialog()">Cancel</button>
+        <button
+          type="button"
+          class="primary-button"
+          [disabled]="addForm.invalid || saving()"
+          [attr.aria-busy]="saving() ? 'true' : null"
+          [title]="addForm.invalid ? 'Fix: ' + invalidFieldLabels.join(', ') : ''"
+          (click)="create()"
+        >
+          {{ saving() ? 'Creating...' : 'Create user' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>

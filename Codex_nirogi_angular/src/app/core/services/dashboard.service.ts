@@ -1,17 +1,36 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, Observable, of, shareReplay } from 'rxjs';
+import { catchError, Observable, of } from 'rxjs';
 
 import { apiUrl } from '../http/api-url';
-import { DashboardSummary } from '../models/nirogi.models';
+import { DashboardSummary, PendingLabWindow, PipelineStats } from '../models/nirogi.models';
+
+const EMPTY_PIPELINE = (): PipelineStats => ({
+  total: 0,
+  completed: 0,
+  pendingLab: 0,
+  referred: 0,
+  revisited: 0,
+  seniors70Plus: 0,
+});
 
 const EMPTY_SUMMARY: DashboardSummary = {
   totalScreenings: 0,
   pendingLabReports: 0,
   completedReports: 0,
   referrals: 0,
+  totalBeneficiaries: 0,
+  totalFamilies: 0,
   categoryCounts: { CAT1: 0, CAT2: 0, CAT3: 0, CAT4: 0, CAT5: 0, CAT6: 0 },
+  pipelineByIncome: {
+    OVERALL: EMPTY_PIPELINE(),
+    UPTO_1_8L: EMPTY_PIPELINE(),
+    ABOVE_1_8_TO_3L: EMPTY_PIPELINE(),
+    ABOVE_3L: EMPTY_PIPELINE(),
+  },
   districtWiseScreenings: [],
+  categoriesByDistrict: [],
+  pendingLabByDistrict: [],
   diseaseStats: [],
   doctorProductivity: [],
   generatedAt: new Date().toISOString(),
@@ -21,8 +40,29 @@ const EMPTY_SUMMARY: DashboardSummary = {
 export class DashboardService {
   private readonly http = inject(HttpClient);
 
-  readonly summary$ = this.http.get<DashboardSummary>(apiUrl('/dashboard/summary')).pipe(
-    catchError(() => of(EMPTY_SUMMARY)),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
+  /**
+   * Returns a fresh observable each call so the dashboard always reflects
+   * the latest data when the component mounts (no shareReplay caching).
+   */
+  getSummary(): Observable<DashboardSummary> {
+    return this.http
+      .get<DashboardSummary>(apiUrl('/dashboard/summary'))
+      .pipe(catchError(() => of(EMPTY_SUMMARY)));
+  }
+
+  /**
+   * Pending-lab screening counts per district for the requested window. Kept out
+   * of the summary so the chip filter can swap windows without invalidating anything.
+   */
+  getPendingLabByDistrict(
+    window: PendingLabWindow,
+  ): Observable<Array<{ district: string; count: number }>> {
+    const params = new HttpParams().set('window', window);
+    return this.http
+      .get<Array<{ district: string; count: number }>>(
+        apiUrl('/dashboard/pending-lab-by-district'),
+        { params },
+      )
+      .pipe(catchError(() => of([])));
+  }
 }

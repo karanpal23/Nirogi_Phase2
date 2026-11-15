@@ -4,7 +4,17 @@ export type ScreeningStatus = 'PENDING' | 'PENDING_LAB' | 'PARTIAL_COMPLETED' | 
 export type LabTestStatus = 'PENDING' | 'COMPLETED' | 'REJECTED';
 export type LabOrderStatus = 'ORDERED' | 'PARTIAL_COMPLETED' | 'COMPLETED' | 'CANCELLED';
 export type ReportFormat = 'csv' | 'excel';
-export type ReportKind = 'beneficiary' | 'cumulative';
+export type IncomeBand = 'UPTO_1_8L' | 'ABOVE_1_8_TO_3L' | 'OVERALL';
+export type ReportKind =
+  | 'beneficiary'
+  | 'cumulative'
+  | 'user'
+  | 'income-beneficiary'
+  | 'income-cumulative'
+  | 'revisited-beneficiary'
+  | 'revisited-cumulative'
+  | 'senior-citizen'
+  | 'daily-entries';
 
 export interface AuthUser {
   username: string;
@@ -13,6 +23,8 @@ export interface AuthUser {
   lastName: string;
   districtId: number | null;
   facilityId: number | null;
+  districtName: string | null;
+  facilityName: string | null;
 }
 
 export interface LoginRequest {
@@ -29,6 +41,13 @@ export interface MasterDataResponse {
   designations: MasterDataItem[];
   facilityTypes: MasterDataItem[];
   districts: MasterDataItem[];
+}
+
+export interface ImportResult {
+  totalRecords: number;
+  successCount: number;
+  failedCount: number;
+  errors: string[];
 }
 
 export interface Beneficiary {
@@ -63,10 +82,19 @@ export interface PageResponse<T> {
 
 export interface BeneficiarySearchQuery {
   pppId: string;
-  districtId?: number | null;
+  /** District NAME string (e.g. "Ambala") – the beneficiary table stores the
+   *  name directly, not a numeric FK, so we send the name to the backend. */
+  districtId?: string | null;
   facilityId?: number | null;
   page: number;
   size: number;
+}
+
+export interface ScreeningHistoryItem {
+  referenceId: string;
+  category: string;
+  status: ScreeningStatus;
+  screeningDate: string;
 }
 
 export interface CreateScreeningRequest {
@@ -108,6 +136,21 @@ export interface ScreeningDataView extends SaveScreeningDataRequest {
   gender?: string;
   districtName?: string;
   facilityName?: string;
+}
+
+export interface CreateScreeningWithDataRequest {
+  memberId: string;
+  category: ScreeningCategory;
+  districtId: number;
+  facilityId: number;
+  labRequired: boolean;
+  labTests: string[];
+  historySection: string;
+  generalExamSection: string;
+  systemicSection: string;
+  mandatorySection: string;
+  diagnosisSection: string;
+  prescriptionSection: string;
 }
 
 export interface CreateLabOrderRequest {
@@ -178,17 +221,64 @@ export interface UserResponse extends CreateUserRequest {
   isActive: boolean;
 }
 
+export interface UserListQuery {
+  districtId?: number | null;
+  role?: UserRole | null;
+  isActive?: boolean | null;
+  page: number;
+  size: number;
+}
+
+/**
+ * Income bands the dashboard slices by. OVERALL counts every screening including
+ * beneficiaries with no recorded income, so it can exceed the sum of the three
+ * named bands.
+ */
+export type DashboardIncomeBand = IncomeBand | 'ABOVE_3L';
+
+/** One income band's slice of the screening pipeline. */
+export interface PipelineStats {
+  total: number;
+  completed: number;
+  pendingLab: number;
+  referred: number;
+  /** Screenings of beneficiaries who have more than one screening program-wide. */
+  revisited: number;
+  /** Screenings of beneficiaries aged 70 or above. */
+  seniors70Plus: number;
+}
+
 export interface DashboardSummary {
   totalScreenings: number;
   pendingLabReports: number;
   completedReports: number;
   referrals: number;
+  /**
+   * Total PPP members in scope (SUPERADMIN/ADMIN: statewide; NODAL_OFFICER/DOCTOR:
+   * their own district). One beneficiary row = one member.
+   */
+  totalBeneficiaries: number;
+  /** Distinct PPP families (distinct pppId) over the same scope. Always <= totalBeneficiaries. */
+  totalFamilies: number;
   categoryCounts: Record<ScreeningCategory, number>;
+  /** Always carries all four bands (zero-filled) so the filter needs no round trip. */
+  pipelineByIncome: Record<DashboardIncomeBand, PipelineStats>;
   districtWiseScreenings: Array<{ district: string; count: number }>;
+  /** Per-district CAT1..CAT6 split - drives the combined categories x district panel. */
+  categoriesByDistrict: Array<{
+    district: string;
+    categoryCounts: Record<ScreeningCategory, number>;
+    total: number;
+  }>;
+  /** Pending-lab counts per district for the default 1-week window. Other windows load on demand. */
+  pendingLabByDistrict: Array<{ district: string; count: number }>;
   diseaseStats: Array<{ diagnosis: string; count: number }>;
   doctorProductivity: Array<{ doctorName: string; completed: number; pendingLab: number }>;
   generatedAt: string;
 }
+
+/** Windows the pending-lab-by-district filter chips select. Server enum matches. */
+export type PendingLabWindow = 'WEEK' | 'MONTH' | 'YEAR' | 'OVERALL';
 
 export interface NavItem {
   label: string;
@@ -216,5 +306,3 @@ export const SCREENING_CATEGORIES: Array<{ value: ScreeningCategory; label: stri
 ];
 
 export const USER_ROLES: UserRole[] = ['SUPERADMIN', 'ADMIN', 'DOCTOR', 'NODAL_OFFICER'];
-
-export const COMMON_LAB_TESTS = ['HB', 'RBS', 'TSH', 'CHOLESTEROL', 'CBC', 'LFT', 'KFT', 'URINE_ROUTINE'];

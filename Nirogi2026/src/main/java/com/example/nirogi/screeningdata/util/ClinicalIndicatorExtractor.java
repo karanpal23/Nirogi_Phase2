@@ -10,12 +10,36 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 
 @Component
 public class ClinicalIndicatorExtractor {
 
     private final ObjectMapper mapper =
             new ObjectMapper();
+
+    /**
+     * Maps the Angular multi-select's display labels (Diagnosis field, category-form-fields.ts
+     * DIAGNOSIS_OPTIONS) to the DiagnosisCode enum names stored server-side.
+     */
+    private static final Map<String, String> DIAGNOSIS_LABEL_TO_CODE = new LinkedHashMap<>();
+
+    static {
+        DIAGNOSIS_LABEL_TO_CODE.put("Anemia", "ANEMIA");
+        DIAGNOSIS_LABEL_TO_CODE.put("Malnourishment", "MALNOURISHMENT");
+        DIAGNOSIS_LABEL_TO_CODE.put("Low Birth Weight", "LOW_BIRTH_WEIGHT");
+        DIAGNOSIS_LABEL_TO_CODE.put("Tuberculosis", "TUBERCULOSIS");
+        DIAGNOSIS_LABEL_TO_CODE.put("Carcinoma", "CARCINOMA");
+        DIAGNOSIS_LABEL_TO_CODE.put("Diabetes Mellitus", "DIABETES_MELLITUS");
+        DIAGNOSIS_LABEL_TO_CODE.put("Hypertension", "HYPERTENSION");
+        DIAGNOSIS_LABEL_TO_CODE.put("Cardiac Disease", "CARDIAC_DISEASE");
+        DIAGNOSIS_LABEL_TO_CODE.put("Stroke", "STROKE");
+        DIAGNOSIS_LABEL_TO_CODE.put("None", "NONE");
+        DIAGNOSIS_LABEL_TO_CODE.put("Other", "OTHERS");
+    }
 
 
     public ScreeningClinicalIndicator extract(
@@ -36,11 +60,24 @@ public class ClinicalIndicatorExtractor {
                             diagnosisJson
                     );
 
-            String diagnosisCode =
-                    diagnosis.path("diagnosis")
-                            .asText("NONE");
+            // The Angular form nests every field under its own section name; Diagnosis,
+            // National health programs and Reason for refer all live in the "Diagnosis" section.
+            JsonNode diagnosisSection = diagnosis.path("Diagnosis");
+
+            Set<String> selectedCodes = new LinkedHashSet<>();
+            for (JsonNode label : diagnosisSection.path("Diagnosis")) {
+                String code = DIAGNOSIS_LABEL_TO_CODE.get(label.asText(""));
+                if (code != null) {
+                    selectedCodes.add(code);
+                }
+            }
+            if (selectedCodes.isEmpty()) {
+                selectedCodes.add("NONE");
+            }
+
+            String diagnosisCode = String.join(",", selectedCodes);
             String otherDiagnosis =
-                    diagnosis.path("otherDiagnosis")
+                    diagnosisSection.path("Other disease / diagnosis notes")
                             .asText(null);
 
             return ScreeningClinicalIndicator
@@ -108,44 +145,22 @@ public class ClinicalIndicatorExtractor {
                     )
 
                     /*
-                        FLAGS
+                        FLAGS — one per selected diagnosis; several can be true at once
+                        now that Diagnosis is a multi-select.
                      */
 
-                    .anemiaFlag(
-                            "ANEMIA".equals(
-                                    diagnosisCode
-                            )
-                    )
+                    .anemiaFlag(selectedCodes.contains("ANEMIA"))
+                    .malnourishmentFlag(selectedCodes.contains("MALNOURISHMENT"))
+                    .lowBirthWeightFlag(selectedCodes.contains("LOW_BIRTH_WEIGHT"))
+                    .tuberculosisFlag(selectedCodes.contains("TUBERCULOSIS"))
+                    .carcinomaFlag(selectedCodes.contains("CARCINOMA"))
+                    .diabetesFlag(selectedCodes.contains("DIABETES_MELLITUS"))
+                    .hypertensionFlag(selectedCodes.contains("HYPERTENSION"))
+                    .cardiacDiseaseFlag(selectedCodes.contains("CARDIAC_DISEASE"))
+                    .strokeFlag(selectedCodes.contains("STROKE"))
 
-                    .diabetesFlag(
-                            "DIABETES_MELLITUS"
-                                    .equals(
-                                            diagnosisCode
-                                    )
-                    )
-
-                    .hypertensionFlag(
-                            "HYPERTENSION"
-                                    .equals(
-                                            diagnosisCode
-                                    )
-                    )
-
-                    .cardiacDiseaseFlag(
-                            "CARDIAC_DISEASE"
-                                    .equals(
-                                            diagnosisCode
-                                    )
-                    )
                     .otherDiagnosis(
                             otherDiagnosis
-                    )
-
-                    .strokeFlag(
-                            "STROKE"
-                                    .equals(
-                                            diagnosisCode
-                                    )
                     )
 
                     .createdAt(

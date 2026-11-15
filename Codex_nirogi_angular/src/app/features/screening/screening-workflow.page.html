@@ -1,123 +1,153 @@
-<app-page-header
-  eyebrow="Doctor workflow"
-  title="Initial screening"
-  subtitle="Create one screening record, attach selected lab tests, and persist only the active category form sections."
-/>
-
-<section class="workflow-grid">
-  <article class="panel">
-    <div class="panel__header">
-      <div>
-        <h2>Beneficiary and screening details</h2>
-        <p>Beneficiary name, age, and category come from the selected PPP record and cannot be edited here.</p>
-      </div>
+<!-- Beneficiary guard popup -->
+@if (showBeneficiaryGuard()) {
+  <div class="guard-backdrop" role="dialog" aria-modal="true" aria-labelledby="guard-title">
+    <div class="guard-card">
+      <button type="button" class="guard-close" aria-label="Dismiss" (click)="dismissGuard()">&#x2715;</button>
+      <div class="guard-icon">&#9888;</div>
+      <h2 id="guard-title">Select a beneficiary first</h2>
+      <p>
+        To create a screening record, search for a beneficiary using their
+        <strong>PPP ID</strong> in the Beneficiaries tab, then click <em>Next</em> on the
+        correct family member.
+      </p>
+      <button type="button" class="primary-button" (click)="goToBeneficiaries()">
+        Go to Beneficiaries
+      </button>
     </div>
-    <form class="panel__body grid-2" [formGroup]="form" (ngSubmit)="createScreening()">
-      <div class="beneficiary-card">
-        <div>
-          <span>Beneficiary</span>
-          <strong>{{ beneficiaryName }}</strong>
-          <small>{{ form.controls.memberId.value || 'No member ID selected' }}</small>
-        </div>
-        <div>
-          <span>Age</span>
-          <strong>{{ ageLabel }}</strong>
-          <small>DOB {{ dateOfBirth || 'Not available' }}</small>
-        </div>
-        <div>
-          <span>Category</span>
-          <strong>{{ form.controls.category.value }}</strong>
-          <small>Calculated from date of birth</small>
-        </div>
-      </div>
-
-      <label class="field">
-        <span>District</span>
-        <select formControlName="districtId">
-          <option [ngValue]="null">Select district</option>
-          @for (district of masterData()?.districts ?? []; track district.id) {
-            <option [ngValue]="district.id">{{ district.name }}</option>
-          }
-        </select>
-      </label>
-
-      <label class="field">
-        <span>Facility</span>
-        <select formControlName="facilityId">
-          <option [ngValue]="null">Select facility</option>
-          @for (facility of facilities(); track facility.id) {
-            <option [ngValue]="facility.id">{{ facility.name }}</option>
-          }
-        </select>
-      </label>
-
-      <div class="lab-tests">
-        <span>Investigations</span>
-        <div>
-          @for (test of labTests; track test) {
-            <label>
-              <input type="checkbox" [checked]="selectedTests().has(test)" (change)="toggleTest(test)" />
-              {{ test }}
-            </label>
-          }
-        </div>
-      </div>
-
-      <div class="button-row">
-        <button type="submit" class="primary-button" [disabled]="form.invalid || saving()">
-          {{ saving() ? 'Creating...' : 'Create screening' }}
-        </button>
-        @if (response(); as created) {
-          <app-status-chip [label]="created.referenceId" tone="info" />
-        }
-      </div>
-    </form>
-  </article>
-
-  <article class="panel lifecycle">
-    <div class="panel__header">
-      <div>
-        <h2>Lifecycle</h2>
-        <p>Reference and status update after create/lab actions.</p>
-      </div>
-    </div>
-    <div class="panel__body">
-      <app-lifecycle-tracker [status]="response()?.status ?? 'PENDING'" />
-      @if (response(); as created) {
-        <div class="reference">
-          <strong>{{ created.referenceId }}</strong>
-          <p>{{ created.message }}</p>
-          @if (created.eligibleScheme) {
-            <app-status-chip [label]="created.eligibleScheme" tone="success" />
-          }
-        </div>
-      } @else {
-        <p class="muted">No screening record created in this session yet.</p>
-      }
-    </div>
-  </article>
-</section>
-
-@if (errorMessage()) {
-  <p class="alert" role="alert">{{ errorMessage() }}</p>
+  </div>
 }
 
-<section class="panel category-panel">
-  <div class="panel__header">
-    <div>
-      <h2>{{ form.controls.category.value }} clinical sections</h2>
-      <p>Only this category component is loaded and rendered.</p>
+<!-- ── Success popup modal ─────────────────────────────────────────────── -->
+@if (successReferenceId()) {
+  <div class="success-backdrop" role="dialog" aria-modal="true" aria-labelledby="success-title">
+    <div class="success-card">
+      <div class="success-icon-wrap">&#10003;</div>
+      <h2 id="success-title" class="success-title">Screening Saved Successfully</h2>
+      <p class="success-ref-label">Reference ID</p>
+      <p class="success-ref-id">{{ successReferenceId() }}</p>
+      <div class="success-actions">
+        <button type="button" class="ghost-button" (click)="closeSuccessPopup()">OK</button>
+        <button type="button" class="primary-button" (click)="goToBeneficiaries()">Back to Beneficiary</button>
+      </div>
     </div>
+  </div>
+}
+
+<!-- ── Screening form ───────────────────────────────────────────────────── -->
+<div class="screening-form">
+
+  <!-- DETAILS accordion -->
+  <div class="accordion-panel">
+    <button type="button" class="accordion-header" (click)="toggleDetails()">
+      <span>DETAILS</span>
+      <span class="chevron">{{ detailsOpen() ? '∧' : '∨' }}</span>
+    </button>
+
+    @if (detailsOpen()) {
+      <div class="details-body">
+        <!-- Row 1 -->
+        <div class="details-grid">
+          <div class="detail-cell">
+            <span class="detail-label">PPP ID</span>
+            <strong>{{ pppId || '—' }}</strong>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Name of Patient</span>
+            <strong>{{ beneficiaryName || '—' }}</strong>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Age &amp; Gender</span>
+            <strong>{{ ageLabel }} {{ gender }}</strong>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Mobile No.</span>
+            <strong>{{ mobileNo || '—' }}</strong>
+          </div>
+          <div class="detail-cell detail-cell--wide">
+            <span class="detail-label">Address</span>
+            <strong>{{ address || '—' }}</strong>
+          </div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="details-grid details-grid--row2">
+          @if (hasPreconfiguredFacility) {
+            <div class="detail-cell">
+              <span class="detail-label">Name of Facility</span>
+              <strong>{{ facilityName() || '...' }}</strong>
+            </div>
+          }
+          <div class="detail-cell">
+            <span class="detail-label">Date</span>
+            <strong>{{ today | date:'dd-MM-yyyy' }}</strong>
+          </div>
+          @if (hasPreconfiguredFacility) {
+            <div class="detail-cell">
+              <span class="detail-label">District</span>
+              <strong>{{ districtName() || '...' }}</strong>
+            </div>
+          }
+          <div class="detail-cell">
+            <span class="detail-label">Name of Facility incharge</span>
+            <strong>{{ doctorName() }}</strong>
+          </div>
+        </div>
+
+        <!-- District/Facility selectors for users without pre-configured facility -->
+        @if (!hasPreconfiguredFacility) {
+          <form class="facility-selectors" [formGroup]="form">
+            <label class="field">
+              <span>District</span>
+              <select formControlName="districtId">
+                <option [ngValue]="null">Select district</option>
+                @for (d of masterData()?.districts ?? []; track d.id) {
+                  <option [ngValue]="d.id">{{ d.name }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span>Facility</span>
+              <select formControlName="facilityId">
+                <option [ngValue]="null">Select facility</option>
+                @for (f of facilities(); track f.id) {
+                  <option [ngValue]="f.id">{{ f.name }}</option>
+                }
+              </select>
+            </label>
+          </form>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Clinical sections (dynamically loaded category form) -->
+  <ng-container #categoryHost />
+
+  <!-- Doctor's signature -->
+  <div class="signature-row">
+    <span>Doctor's Signature: ___________________________</span>
+  </div>
+
+  <!-- Error message -->
+  @if (errorMessage()) {
+    <p class="alert" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <!-- Save & Print actions -->
+  <div class="actions-row">
+    <button type="button" class="print-btn" (click)="printForm()">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print
+    </button>
     <button
       type="button"
-      class="secondary-button"
-      [disabled]="!response() || sectionSaving()"
-      (click)="saveClinicalSections()"
+      class="primary-button save-btn"
+      [disabled]="form.invalid || saving()"
+      [attr.aria-busy]="saving() ? 'true' : null"
+      (click)="saveAll()"
     >
-      {{ sectionSaving() ? 'Saving...' : 'Save clinical sections' }}
+      {{ saving() ? 'Saving...' : 'Save' }}
     </button>
   </div>
-  <div class="panel__body">
-    <ng-container #categoryHost />
-  </div>
-</section>
+
+</div>
