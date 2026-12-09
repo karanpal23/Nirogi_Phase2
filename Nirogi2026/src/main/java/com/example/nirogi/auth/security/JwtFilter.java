@@ -93,6 +93,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
         // Public API endpoints (no JWT required)
         if (path.equals("/api/v1/auth/login")
+                || path.startsWith("/api/v1/public/")
                 || path.startsWith("/swagger-ui")
                 || path.startsWith("/v3/api-docs")) {
             return true;

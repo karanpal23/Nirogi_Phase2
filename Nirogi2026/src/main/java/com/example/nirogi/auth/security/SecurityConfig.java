@@ -62,6 +62,7 @@ public class SecurityConfig {
                         .antMatchers(
                                 // REST endpoints that don't require a token
                                 "/api/v1/auth/login",
+                                "/api/v1/public/**",
                                 // Swagger UI (no context path)
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
