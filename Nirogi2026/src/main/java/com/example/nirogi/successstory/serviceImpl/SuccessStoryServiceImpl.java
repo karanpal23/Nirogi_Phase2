@@ -30,6 +30,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -201,9 +204,12 @@ public class SuccessStoryServiceImpl implements SuccessStoryService {
 
     @Override
     @Transactional(readOnly = true)
-    public SuccessStoryResponseDTO getStoryById(Long storyId) {
+    public SuccessStoryResponseDTO getStoryById(Long storyId, Long userId, String role) {
         SuccessStory story = storyRepository.findById(storyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Success story not found"));
+        if ("NODAL_OFFICER".equals(role) && !story.getSubmittedBy().equals(userId)) {
+            throw new BusinessException("You can only view your own stories");
+        }
         return mapper.toResponseDTO(story);
     }
 
@@ -232,8 +238,18 @@ public class SuccessStoryServiceImpl implements SuccessStoryService {
         auditLogRepository.save(auditLog);
     }
 
+    private static final Set<String> ALLOWED_CONTENT_TYPES = new HashSet<>(
+            Arrays.asList("image/jpeg", "image/png", "image/webp"));
+    private static final Set<String> ALLOWED_EXTENSIONS = new HashSet<>(
+            Arrays.asList(".jpg", ".jpeg", ".png", ".webp"));
+
     private String saveImage(MultipartFile file, String prefix) {
         try {
+            String contentType = file.getContentType();
+            if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase())) {
+                throw new BusinessException("Only JPEG, PNG, and WebP images are allowed");
+            }
+
             Path uploadPath = Paths.get(uploadDir);
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
@@ -242,7 +258,10 @@ public class SuccessStoryServiceImpl implements SuccessStoryService {
             String originalFilename = file.getOriginalFilename();
             String extension = "";
             if (originalFilename != null && originalFilename.contains(".")) {
-                extension = originalFilename.substring(originalFilename.lastIndexOf('.'));
+                extension = originalFilename.substring(originalFilename.lastIndexOf('.')).toLowerCase();
+            }
+            if (!ALLOWED_EXTENSIONS.contains(extension)) {
+                throw new BusinessException("Only .jpg, .jpeg, .png, and .webp file extensions are allowed");
             }
             String filename = prefix + "_" + UUID.randomUUID().toString() + extension;
             Path filePath = uploadPath.resolve(filename);

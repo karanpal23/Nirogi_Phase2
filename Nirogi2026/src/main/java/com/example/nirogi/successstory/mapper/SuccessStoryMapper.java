@@ -31,7 +31,7 @@ public class SuccessStoryMapper {
     public PublicSuccessStoryDTO toPublicDTO(SuccessStory entity) {
         return PublicSuccessStoryDTO.builder()
                 .id(entity.getId())
-                .beneficiaryName(entity.getBeneficiaryName())
+                .beneficiaryFirstName(extractFirstName(entity.getBeneficiaryName()))
                 .age(entity.getAge())
                 .ageUnit(entity.getAgeUnit())
                 .districtName(entity.getDistrictName())
@@ -99,6 +99,13 @@ public class SuccessStoryMapper {
                 .performedAt(log.getPerformedAt())
                 .details(log.getDetails())
                 .build();
+    }
+
+    private String extractFirstName(String fullName) {
+        if (fullName == null || fullName.trim().isEmpty()) {
+            return "";
+        }
+        return fullName.trim().split("\\s+")[0];
     }
 
     private String toImageUrl(String path) {

@@ -1,6 +1,7 @@
 package com.example.nirogi.successstory.controller;
 
 import com.example.nirogi.common.dto.PageResponseDTO;
+import com.example.nirogi.masterdata.dto.MasterDataItemDTO;
 import com.example.nirogi.masterdata.entity.District;
 import com.example.nirogi.masterdata.repository.DistrictRepository;
 import com.example.nirogi.successstory.dto.PublicSuccessStoryDTO;
@@ -18,6 +19,7 @@ import java.net.MalformedURLException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/public/success-stories")
@@ -41,7 +43,11 @@ public class PublicSuccessStoryController {
 
     @GetMapping("/images/{filename:.+}")
     public ResponseEntity<Resource> serveImage(@PathVariable String filename) throws MalformedURLException {
-        Path filePath = Paths.get(uploadDir).resolve(filename).normalize();
+        Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path filePath = uploadRoot.resolve(filename).normalize();
+        if (!filePath.startsWith(uploadRoot)) {
+            return ResponseEntity.badRequest().build();
+        }
         Resource resource = new UrlResource(filePath.toUri());
         if (!resource.exists()) {
             return ResponseEntity.notFound().build();
@@ -61,8 +67,12 @@ public class PublicSuccessStoryController {
     }
 
     @GetMapping("/districts")
-    public ResponseEntity<List<District>> getDistricts() {
-        return ResponseEntity.ok(districtRepository.findAll());
+    public ResponseEntity<List<MasterDataItemDTO>> getDistricts() {
+        List<MasterDataItemDTO> districts = districtRepository.findAll().stream()
+                .filter(d -> Boolean.TRUE.equals(d.getIsActive()))
+                .map(d -> MasterDataItemDTO.builder().id(d.getId()).name(d.getName()).build())
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(districts);
     }
 
     @GetMapping("/count")

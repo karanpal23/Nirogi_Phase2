@@ -315,7 +315,7 @@ export type StoryStatus = 'PENDING' | 'PUBLISHED' | 'REJECTED';
 
 export interface PublicSuccessStory {
   id: number;
-  beneficiaryName: string;
+  beneficiaryFirstName: string;
   age: number;
   ageUnit: string;
   districtName: string;

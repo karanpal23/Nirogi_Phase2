@@ -101,13 +101,13 @@
     @for (story of stories(); track story.id) {
       <div class="story-card">
         @if (story.afterImageUrl) {
-          <img [src]="story.afterImageUrl" [alt]="story.beneficiaryName" class="story-image" loading="lazy">
+          <img [src]="story.afterImageUrl" [alt]="story.beneficiaryFirstName" class="story-image" loading="lazy">
         } @else {
           <div class="story-image-placeholder">No Image</div>
         }
         <div class="story-body">
           <span class="story-district-badge">{{ story.districtName }}</span>
-          <h3 class="story-name">{{ story.beneficiaryName }}</h3>
+          <h3 class="story-name">{{ story.beneficiaryFirstName }}</h3>
           <p class="story-age">{{ story.age }} {{ story.ageUnit || 'years' }} old</p>
           <p class="story-diagnosis">{{ story.diagnosis }}</p>
           <p class="story-treatment">{{ story.treatment }}</p>

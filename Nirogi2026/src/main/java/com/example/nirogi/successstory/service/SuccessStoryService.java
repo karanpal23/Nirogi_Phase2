@@ -20,7 +20,7 @@ public interface SuccessStoryService {
 
     PageResponseDTO<SuccessStoryListItemDTO> getMyStories(Long userId, int page, int size);
 
-    SuccessStoryResponseDTO getStoryById(Long storyId);
+    SuccessStoryResponseDTO getStoryById(Long storyId, Long userId, String role);
 
     List<AuditLogEntryDTO> getAuditLog(Long storyId);
 

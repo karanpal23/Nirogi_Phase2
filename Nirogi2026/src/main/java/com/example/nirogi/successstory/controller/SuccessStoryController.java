@@ -10,6 +10,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.validation.Valid;
+
 import java.util.List;
 
 @RestController
@@ -22,7 +24,7 @@ public class SuccessStoryController {
     @PostMapping
     @PreAuthorize("hasRole('NODAL_OFFICER')")
     public ResponseEntity<SuccessStoryResponseDTO> submitStory(
-            @RequestPart("story") CreateSuccessStoryDTO dto,
+            @Valid @RequestPart("story") CreateSuccessStoryDTO dto,
             @RequestPart("afterImage") MultipartFile afterImage,
             @RequestPart(value = "beforeImage", required = false) MultipartFile beforeImage
     ) {
@@ -34,7 +36,7 @@ public class SuccessStoryController {
     @PreAuthorize("hasRole('NODAL_OFFICER')")
     public ResponseEntity<SuccessStoryResponseDTO> updateStory(
             @PathVariable Long id,
-            @RequestPart("story") CreateSuccessStoryDTO dto,
+            @Valid @RequestPart("story") CreateSuccessStoryDTO dto,
             @RequestPart(value = "afterImage", required = false) MultipartFile afterImage,
             @RequestPart(value = "beforeImage", required = false) MultipartFile beforeImage
     ) {
@@ -44,7 +46,7 @@ public class SuccessStoryController {
 
     @PostMapping("/review")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<SuccessStoryResponseDTO> reviewStory(@RequestBody ReviewActionDTO dto) {
+    public ResponseEntity<SuccessStoryResponseDTO> reviewStory(@Valid @RequestBody ReviewActionDTO dto) {
         Long reviewerId = SecurityUtil.getCurrentUserId();
         return ResponseEntity.ok(successStoryService.reviewStory(dto, reviewerId));
     }
@@ -70,8 +72,11 @@ public class SuccessStoryController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN', 'NODAL_OFFICER')")
     public ResponseEntity<SuccessStoryResponseDTO> getStoryById(@PathVariable Long id) {
-        return ResponseEntity.ok(successStoryService.getStoryById(id));
+        Long userId = SecurityUtil.getCurrentUserId();
+        String role = SecurityUtil.getCurrentUserRole();
+        return ResponseEntity.ok(successStoryService.getStoryById(id, userId, role));
     }
 
     @GetMapping("/{id}/audit-log")

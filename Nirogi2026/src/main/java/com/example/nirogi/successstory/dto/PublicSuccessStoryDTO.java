@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Builder
 public class PublicSuccessStoryDTO {
     private Long id;
-    private String beneficiaryName;
+    private String beneficiaryFirstName;
     private Integer age;
     private String ageUnit;
     private String districtName;
