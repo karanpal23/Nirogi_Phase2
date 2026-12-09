@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
@@ -19,6 +19,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/users': 'Users',
   '/facilities': 'Facilities',
   '/master-data': 'Master Data',
+  '/success-stories': 'Success Stories',
 };
 
 @Component({
@@ -34,6 +35,9 @@ export class AppShellComponent {
   readonly notifications = inject(NotificationService);
   readonly nav = inject(NavigationHistoryService);
   private readonly router = inject(Router);
+
+  readonly sidebarCollapsed = signal(false);
+  toggleSidebar(): void { this.sidebarCollapsed.update((v) => !v); }
 
   readonly navItems = computed(() => NAV_ITEMS.filter((item) => this.auth.hasAnyRole(item.roles)));
 

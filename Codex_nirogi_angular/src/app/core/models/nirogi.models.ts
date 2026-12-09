@@ -179,6 +179,8 @@ export interface LabTestRecord {
   testName?: string;
   normalRange?: string;
   status?: LabTestStatus;
+  resultValue?: string;
+  remarks?: string;
 }
 
 export interface LabQueueItem {
@@ -274,6 +276,7 @@ export interface DashboardSummary {
   pendingLabByDistrict: Array<{ district: string; count: number }>;
   diseaseStats: Array<{ diagnosis: string; count: number }>;
   doctorProductivity: Array<{ doctorName: string; completed: number; pendingLab: number }>;
+  dailyTrend?: Array<{ date: string; count: number }>;
   generatedAt: string;
 }
 
@@ -306,3 +309,77 @@ export const SCREENING_CATEGORIES: Array<{ value: ScreeningCategory; label: stri
 ];
 
 export const USER_ROLES: UserRole[] = ['SUPERADMIN', 'ADMIN', 'DOCTOR', 'NODAL_OFFICER'];
+
+// ---- Success Stories ----
+export type StoryStatus = 'PENDING' | 'PUBLISHED' | 'REJECTED';
+
+export interface PublicSuccessStory {
+  id: number;
+  beneficiaryName: string;
+  age: number;
+  ageUnit: string;
+  districtName: string;
+  diagnosis: string;
+  detectedAt: string;
+  detectedBy: string;
+  treatment: string;
+  beforeImageUrl: string | null;
+  afterImageUrl: string | null;
+  publishedAt: string;
+}
+
+export interface SuccessStoryResponse {
+  id: number;
+  beneficiaryName: string;
+  fatherName: string;
+  age: number;
+  ageUnit: string;
+  mobile: string;
+  pppNo: string;
+  districtId: number;
+  districtName: string;
+  diagnosis: string;
+  detectedAt: string;
+  detectedBy: string;
+  treatment: string;
+  consentGiven: boolean;
+  beforeImageUrl: string | null;
+  afterImageUrl: string | null;
+  status: StoryStatus;
+  rejectionReason: string | null;
+  submittedBy: number;
+  submittedAt: string;
+  reviewedBy: number | null;
+  reviewedAt: string | null;
+  publishedAt: string | null;
+  resubmitted: boolean;
+}
+
+export interface SuccessStoryListItem {
+  id: number;
+  beneficiaryName: string;
+  age: number;
+  ageUnit: string;
+  districtName: string;
+  diagnosis: string;
+  status: StoryStatus;
+  rejectionReason: string | null;
+  afterImageUrl: string | null;
+  submittedAt: string;
+  publishedAt: string | null;
+  resubmitted: boolean;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  action: string;
+  performedBy: number;
+  performedAt: string;
+  details: string;
+}
+
+export interface ReviewAction {
+  storyId: number;
+  action: 'APPROVE' | 'REJECT';
+  rejectionReason?: string;
+}

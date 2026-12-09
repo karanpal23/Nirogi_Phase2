@@ -1,57 +1,38 @@
-<div class="shell">
+<div class="shell" [class.sidebar-collapsed]="sidebarCollapsed()">
 
-  <!-- ── Full-width header ─────────────────────────────────────────── -->
-  <header class="shell-header">
-    <div class="header-brand">
-      <img src="/img/nirogi-haryana.png" alt="Nirogi Haryana" class="header-logo" />
-      <div class="header-brand-text">
-        <span class="header-title">Nirogi Haryana</span>
-        @if (pageTitle()) {
-          <span class="header-page-title">{{ pageTitle() }}</span>
-        }
+  <!-- ── Sidebar (full-height, logo at top) ────────────────────────── -->
+  <aside class="sidebar" aria-label="Primary navigation">
+    <div class="sidebar-brand">
+      <img src="/img/nirogi-haryana.png" alt="Nirogi Haryana" class="sidebar-logo" />
+      <div class="sidebar-brand-text">
+        <span class="sidebar-brand-title">NIROGI</span>
+        <span class="sidebar-brand-subtitle">Haryana</span>
+        <span class="sidebar-brand-dept">Health Department</span>
       </div>
-    </div>
-
-    <div class="header-actions">
-      @if (nav.canGoBack()) {
-        <button
-          type="button"
-          class="hdr-icon-btn back-btn"
-          (click)="nav.back()"
-          aria-label="Go back"
-          title="Go back"
-        >
-          <span class="back-arrow">&#8592;</span>
-        </button>
-      }
       <button
         type="button"
-        class="hdr-icon-btn"
-        (click)="notifications.markAllRead()"
-        [disabled]="notifications.unreadCount() === 0"
-        aria-label="Notifications"
-        title="Notifications"
+        class="sidebar-toggle"
+        (click)="toggleSidebar()"
+        [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          @if (sidebarCollapsed()) {
+            <polyline points="9 18 15 12 9 6"/>
+          } @else {
+            <polyline points="15 18 9 12 15 6"/>
+          }
         </svg>
-        @if (notifications.unreadCount() > 0) {
-          <b class="notif-badge">{{ notifications.unreadCount() }}</b>
-        }
       </button>
-      <div class="cm-block">
-        <img src="/img/haryana-cm.jpeg" alt="Shri Nayab Singh Saini, CM Haryana" class="cm-photo" />
-        <div class="cm-info">
-          <span class="cm-name">Shri Nayab Singh Saini</span>
-          <span class="cm-title">CM, Haryana</span>
-        </div>
-      </div>
     </div>
-  </header>
+    <div class="sidebar-pulse-bar" aria-hidden="true">
+      <svg viewBox="0 0 300 24" preserveAspectRatio="none" class="pulse-svg">
+        <path class="pulse-trace pulse-trace--bg" d="M0,14 L12,14 L15,11 L19,14 L24,14 L26,16 L29,2 L32,20 L35,14 L45,14 L49,10 L55,14 L75,14 L87,14 L90,11 L94,14 L99,14 L101,16 L104,2 L107,20 L110,14 L120,14 L124,10 L130,14 L150,14 L162,14 L165,11 L169,14 L174,14 L176,16 L179,2 L182,20 L185,14 L195,14 L199,10 L205,14 L225,14 L237,14 L240,11 L244,14 L249,14 L251,16 L254,2 L257,20 L260,14 L270,14 L274,10 L280,14 L300,14"/>
+        <path class="pulse-trace pulse-trace--glow" d="M0,14 L12,14 L15,11 L19,14 L24,14 L26,16 L29,2 L32,20 L35,14 L45,14 L49,10 L55,14 L75,14 L87,14 L90,11 L94,14 L99,14 L101,16 L104,2 L107,20 L110,14 L120,14 L124,10 L130,14 L150,14 L162,14 L165,11 L169,14 L174,14 L176,16 L179,2 L182,20 L185,14 L195,14 L199,10 L205,14 L225,14 L237,14 L240,11 L244,14 L249,14 L251,16 L254,2 L257,20 L260,14 L270,14 L274,10 L280,14 L300,14"/>
+      </svg>
+    </div>
 
-  <!-- ── Sidebar ───────────────────────────────────────────────────── -->
-  <aside class="sidebar" aria-label="Primary navigation">
+    <div class="sidebar-menu-label">Menu</div>
     <nav>
       @for (item of navItems(); track item.route) {
         <a
@@ -88,6 +69,9 @@
               @case ('database') {
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
               }
+              @case ('star') {
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              }
               @case ('download') {
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               }
@@ -101,6 +85,7 @@
 
     <div class="sidebar-bottom">
       <div class="sidebar-user-row">
+        <span class="user-avatar">{{ auth.displayName().charAt(0) }}</span>
         <div class="sidebar-user">
           <strong>{{ auth.displayName() }}</strong>
           <span>{{ auth.currentUser()?.role }}</span>
@@ -124,18 +109,58 @@
     </div>
   </aside>
 
-  <!-- ── Main content ──────────────────────────────────────────────── -->
-  <main class="workspace">
-    <router-outlet />
-  </main>
+  <!-- ── Content column (header + main + footer) ───────────────────── -->
+  <div class="content-column">
+    <header class="shell-header">
+      <div class="header-left">
+        @if (nav.canGoBack()) {
+          <button
+            type="button"
+            class="hdr-icon-btn back-btn"
+            (click)="nav.back()"
+            aria-label="Go back"
+            title="Go back"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+          </button>
+        }
+      </div>
+      <div class="header-actions">
+        <button
+          type="button"
+          class="hdr-icon-btn"
+          (click)="notifications.markAllRead()"
+          [disabled]="notifications.unreadCount() === 0"
+          aria-label="Notifications"
+          title="Notifications"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          @if (notifications.unreadCount() > 0) {
+            <b class="notif-badge">{{ notifications.unreadCount() }}</b>
+          }
+        </button>
+        <div class="cm-block">
+          <img src="/img/haryana-cm.jpeg" alt="Shri Nayab Singh Saini, CM Haryana" class="cm-photo" />
+          <div class="cm-info">
+            <span class="cm-name">Shri Nayab Singh Saini</span>
+            <span class="cm-title">Chief Minister, Haryana</span>
+          </div>
+        </div>
+      </div>
+    </header>
 
-  <!-- ── Full-width footer ─────────────────────────────────────────── -->
-  <footer class="shell-footer">
-    <span>© 2026 Nirogi Haryana</span>
-    <span class="footer-sep">|</span>
-    <span>Health Department, Government of Haryana</span>
-    <span class="footer-sep">|</span>
-    <span>All rights reserved</span>
-  </footer>
+    <main class="workspace">
+      <router-outlet />
+    </main>
+
+    <footer class="shell-footer">
+      Developed by <strong>Citizen Resources Information Department, Government of Haryana.</strong> &copy; 2026 All rights reserved.
+    </footer>
+  </div>
 
 </div>
