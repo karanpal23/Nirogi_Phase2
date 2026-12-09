@@ -1,0 +1,322 @@
+<!-- ===================== ADMIN VIEW ===================== -->
+@if (isAdmin()) {
+  <div class="page-header">
+    <h1>Review Success Stories</h1>
+  </div>
+
+  <div class="tabs">
+    <button class="tab" [class.active]="adminTab() === 'PENDING'" (click)="setAdminTab('PENDING')">
+      Waiting for Review <span class="tab-badge">{{ pendingCount() }}</span>
+    </button>
+    <button class="tab" [class.active]="adminTab() === 'PUBLISHED'" (click)="setAdminTab('PUBLISHED')">
+      Published
+    </button>
+    <button class="tab" [class.active]="adminTab() === 'REJECTED'" (click)="setAdminTab('REJECTED')">
+      Rejected
+    </button>
+  </div>
+
+  @if (adminStories().length === 0) {
+    <div class="empty-state">
+      <p>No {{ adminTab().toLowerCase() }} stories found.</p>
+    </div>
+  } @else {
+    <table class="stories-table">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Beneficiary</th>
+          <th>District</th>
+          <th>Diagnosis</th>
+          <th>Submitted</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (story of adminStories(); track story.id) {
+          <tr>
+            <td>
+              @if (story.afterImageUrl) {
+                <img [src]="story.afterImageUrl" alt="">
+              }
+            </td>
+            <td>
+              {{ story.beneficiaryName }}
+              <br><span style="font-size: 0.75rem; color: var(--ink-500);">{{ story.age }} {{ story.ageUnit }}</span>
+              @if (story.rejectionReason && adminTab() === 'REJECTED') {
+                <div class="rejection-row">Reason: {{ story.rejectionReason }}</div>
+              }
+            </td>
+            <td>{{ story.districtName }}</td>
+            <td>{{ story.diagnosis }}</td>
+            <td>{{ story.submittedAt | date:'mediumDate' }}</td>
+            <td>
+              <span class="badge" [class.badge-pending]="story.status === 'PENDING'"
+                    [class.badge-published]="story.status === 'PUBLISHED'"
+                    [class.badge-rejected]="story.status === 'REJECTED'">
+                {{ story.status }}
+              </span>
+              @if (story.resubmitted) {
+                <br><span style="font-size: 0.7rem; color: var(--ink-500);">Resubmitted</span>
+              }
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-outline btn-sm" (click)="viewDetail(story.id)">View</button>
+                @if (adminTab() === 'PENDING') {
+                  <button class="btn btn-success btn-sm" (click)="approveStory(story.id)">Approve</button>
+                  <button class="btn btn-danger btn-sm" (click)="openRejectModal(story.id)">Reject</button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (adminTotalPages() > 1) {
+    <div class="pagination">
+      <button class="btn btn-outline btn-sm" [disabled]="adminPage() === 0" (click)="setAdminPage(adminPage() - 1)">&laquo; Prev</button>
+      <button class="btn btn-outline btn-sm" [disabled]="!adminHasNext()" (click)="setAdminPage(adminPage() + 1)">Next &raquo;</button>
+    </div>
+  }
+}
+
+<!-- ===================== NODAL OFFICER VIEW ===================== -->
+@if (isNodalOfficer()) {
+  <div class="page-header">
+    <h1>My Success Stories</h1>
+    <button class="btn btn-primary" (click)="openSubmitForm()">+ Submit New Story</button>
+  </div>
+
+  @if (myStories().length === 0) {
+    <div class="empty-state">
+      <p>You haven't submitted any success stories yet. Click the button above to share a patient's recovery story.</p>
+    </div>
+  } @else {
+    <table class="stories-table">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Beneficiary</th>
+          <th>District</th>
+          <th>Diagnosis</th>
+          <th>Submitted</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (story of myStories(); track story.id) {
+          <tr>
+            <td>
+              @if (story.afterImageUrl) {
+                <img [src]="story.afterImageUrl" alt="">
+              }
+            </td>
+            <td>
+              {{ story.beneficiaryName }}
+              @if (story.rejectionReason) {
+                <div class="rejection-row">Rejected: {{ story.rejectionReason }}</div>
+              }
+            </td>
+            <td>{{ story.districtName }}</td>
+            <td>{{ story.diagnosis }}</td>
+            <td>{{ story.submittedAt | date:'mediumDate' }}</td>
+            <td>
+              <span class="badge" [class.badge-pending]="story.status === 'PENDING'"
+                    [class.badge-published]="story.status === 'PUBLISHED'"
+                    [class.badge-rejected]="story.status === 'REJECTED'">
+                {{ story.status }}
+              </span>
+            </td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-outline btn-sm" (click)="viewDetail(story.id)">View</button>
+                @if (story.status === 'REJECTED') {
+                  <button class="btn btn-primary btn-sm" (click)="editStory(story.id)">Edit & Resubmit</button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (myTotalPages() > 1) {
+    <div class="pagination">
+      <button class="btn btn-outline btn-sm" [disabled]="myPage() === 0" (click)="setMyPage(myPage() - 1)">&laquo; Prev</button>
+      <button class="btn btn-outline btn-sm" [disabled]="!myHasNext()" (click)="setMyPage(myPage() + 1)">Next &raquo;</button>
+    </div>
+  }
+}
+
+<!-- ===================== SUBMIT/EDIT FORM MODAL ===================== -->
+@if (showForm()) {
+  <div class="form-overlay" (click)="closeForm()">
+    <div class="form-modal" (click)="$event.stopPropagation()">
+      <h2>{{ editingStoryId() ? 'Edit & Resubmit Story' : 'Submit Success Story' }}</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Beneficiary Name *</label>
+          <input type="text" [(ngModel)]="formData.beneficiaryName" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label>Father's Name *</label>
+          <input type="text" [(ngModel)]="formData.fatherName" placeholder="Father's name">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Age *</label>
+          <input type="number" [(ngModel)]="formData.age" min="0">
+        </div>
+        <div class="form-group">
+          <label>Age Unit</label>
+          <select [(ngModel)]="formData.ageUnit">
+            <option value="years">Years</option>
+            <option value="months">Months</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Mobile Number *</label>
+          <input type="text" [(ngModel)]="formData.mobile" placeholder="10-digit mobile">
+        </div>
+        <div class="form-group">
+          <label>PPP Number *</label>
+          <input type="text" [(ngModel)]="formData.pppNo" placeholder="PPP No.">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>District *</label>
+          <select [(ngModel)]="formData.districtId" (change)="onFormDistrictChange()">
+            <option [ngValue]="null">Select District</option>
+            @for (d of formDistricts(); track d.id) {
+              <option [ngValue]="d.id">{{ d.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Diagnosis *</label>
+          <input type="text" [(ngModel)]="formData.diagnosis" placeholder="Diagnosis/condition">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Detected At (Facility) *</label>
+          <input type="text" [(ngModel)]="formData.detectedAt" placeholder="Facility name">
+        </div>
+        <div class="form-group">
+          <label>Detected By *</label>
+          <input type="text" [(ngModel)]="formData.detectedBy" placeholder="Doctor name & designation">
+        </div>
+      </div>
+
+      <div class="form-group full-width">
+        <label>Treatment Details *</label>
+        <textarea [(ngModel)]="formData.treatment" placeholder="Describe the treatment and outcome..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>After Treatment Image * (Max 5MB)</label>
+          <input type="file" accept="image/*" (change)="onAfterImageSelected($event)">
+        </div>
+        <div class="form-group">
+          <label>Before Treatment Image (Optional)</label>
+          <input type="file" accept="image/*" (change)="onBeforeImageSelected($event)">
+        </div>
+      </div>
+
+      <div class="consent-row">
+        <input type="checkbox" id="consent" [(ngModel)]="formData.consentGiven">
+        <label for="consent">I confirm that the patient has given written consent for sharing their story and images</label>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-outline" (click)="closeForm()">Cancel</button>
+        <button class="btn btn-primary" (click)="submitForm()" [disabled]="submitting()">
+          {{ submitting() ? 'Submitting...' : (editingStoryId() ? 'Resubmit' : 'Submit') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ===================== REJECT REASON MODAL ===================== -->
+@if (showRejectModal()) {
+  <div class="form-overlay" (click)="closeRejectModal()">
+    <div class="reject-modal" (click)="$event.stopPropagation()">
+      <h3>Reject Story</h3>
+      <p style="font-size: 0.85rem; color: var(--ink-600); margin: 0 0 1rem;">Please provide a reason for rejection so the Nodal Officer can make corrections.</p>
+      <textarea [(ngModel)]="rejectReason" placeholder="Reason for rejection..."></textarea>
+      <div class="form-actions">
+        <button class="btn btn-outline" (click)="closeRejectModal()">Cancel</button>
+        <button class="btn btn-danger" (click)="confirmReject()">Reject Story</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ===================== DETAIL VIEW MODAL ===================== -->
+@if (detailStory()) {
+  <div class="detail-overlay" (click)="closeDetail()">
+    <div class="detail-modal" (click)="$event.stopPropagation()">
+      <h2>Story Details</h2>
+      <div class="detail-grid">
+        <div class="detail-field"><label>Name</label><p>{{ detailStory()!.beneficiaryName }}</p></div>
+        <div class="detail-field"><label>Age</label><p>{{ detailStory()!.age }} {{ detailStory()!.ageUnit }}</p></div>
+        <div class="detail-field"><label>Father's Name</label><p>{{ detailStory()!.fatherName }}</p></div>
+        <div class="detail-field"><label>Mobile</label><p>{{ detailStory()!.mobile }}</p></div>
+        <div class="detail-field"><label>PPP No</label><p>{{ detailStory()!.pppNo }}</p></div>
+        <div class="detail-field"><label>District</label><p>{{ detailStory()!.districtName }}</p></div>
+        <div class="detail-field"><label>Diagnosis</label><p>{{ detailStory()!.diagnosis }}</p></div>
+        <div class="detail-field"><label>Detected At</label><p>{{ detailStory()!.detectedAt }}</p></div>
+        <div class="detail-field"><label>Detected By</label><p>{{ detailStory()!.detectedBy }}</p></div>
+        <div class="detail-field"><label>Status</label>
+          <p><span class="badge" [class.badge-pending]="detailStory()!.status === 'PENDING'"
+                [class.badge-published]="detailStory()!.status === 'PUBLISHED'"
+                [class.badge-rejected]="detailStory()!.status === 'REJECTED'">{{ detailStory()!.status }}</span></p>
+        </div>
+      </div>
+      <div class="detail-field" style="margin-bottom: 1rem;">
+        <label>Treatment</label>
+        <p>{{ detailStory()!.treatment }}</p>
+      </div>
+      @if (detailStory()!.rejectionReason) {
+        <div class="detail-field" style="margin-bottom: 1rem;">
+          <label>Rejection Reason</label>
+          <p style="color: #721C24;">{{ detailStory()!.rejectionReason }}</p>
+        </div>
+      }
+      <div class="detail-images">
+        @if (detailStory()!.afterImageUrl) {
+          <div>
+            <div class="img-label">After Treatment</div>
+            <img [src]="detailStory()!.afterImageUrl" alt="After treatment">
+          </div>
+        }
+        @if (detailStory()!.beforeImageUrl) {
+          <div>
+            <div class="img-label">Before Treatment</div>
+            <img [src]="detailStory()!.beforeImageUrl" alt="Before treatment">
+          </div>
+        }
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" (click)="closeDetail()">Close</button>
+      </div>
+    </div>
+  </div>
+}
