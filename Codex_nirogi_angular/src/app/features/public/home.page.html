@@ -1,0 +1,212 @@
+<!-- Public Navbar -->
+<nav class="public-nav">
+  <div class="nav-brand">
+    <div class="nav-brand-text">
+      <span class="nav-brand-title">NIROGI Haryana</span>
+      <span class="nav-brand-subtitle">NON COMMUNICABLE DISEASE SCREENING</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="#how-it-works">How It Works</a>
+    <a href="#stories">Success Stories</a>
+    <a href="#about">About</a>
+    <a routerLink="/login" class="btn-login">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      Login
+    </a>
+  </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero">
+  <div class="hero-content">
+    <h1>Transforming Lives Through <span>Early Detection</span></h1>
+    <p>NIROGI Haryana screens over 25 lakh PPP beneficiaries for non-communicable diseases. Read real stories of patients whose lives were changed through early diagnosis and timely treatment.</p>
+    <div class="hero-actions">
+      <a href="#stories" class="btn-hero-primary">Read Success Stories</a>
+      <a routerLink="/login" class="btn-hero-secondary">Download Patient Report</a>
+    </div>
+  </div>
+</section>
+
+<!-- Stats Section -->
+<section class="stats-section">
+  <div class="stat-card">
+    <div class="stat-number">25L+</div>
+    <div class="stat-label">Beneficiaries Screened</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number">22</div>
+    <div class="stat-label">Districts Covered</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number">{{ publishedCount() }}</div>
+    <div class="stat-label">Success Stories</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number">6</div>
+    <div class="stat-label">Screening Categories</div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section id="how-it-works" class="how-it-works">
+  <h2 class="section-title">How NIROGI Works</h2>
+  <p class="section-subtitle">A systematic approach to preventive healthcare for PPP beneficiaries</p>
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-icon">1</div>
+      <h3>Registration</h3>
+      <p>PPP beneficiaries are registered and their health profile is created in the system</p>
+    </div>
+    <div class="step-card">
+      <div class="step-icon">2</div>
+      <h3>Screening</h3>
+      <p>Age-appropriate screening across 6 categories for early detection of NCDs</p>
+    </div>
+    <div class="step-card">
+      <div class="step-icon">3</div>
+      <h3>Diagnosis</h3>
+      <p>Lab tests and clinical examinations confirm findings from the screening</p>
+    </div>
+    <div class="step-card">
+      <div class="step-icon">4</div>
+      <h3>Treatment</h3>
+      <p>Timely treatment and follow-up care ensures positive health outcomes</p>
+    </div>
+  </div>
+</section>
+
+<!-- Success Stories -->
+<section id="stories" class="stories-section">
+  <div class="stories-header">
+    <div class="stories-header-left">
+      <h2 class="section-title">Success Stories</h2>
+      <p class="section-subtitle">Real stories of patients transformed through early detection</p>
+    </div>
+    <div class="stories-filter">
+      <select (change)="onDistrictFilter($event)">
+        <option [value]="''">All Districts</option>
+        @for (d of districts(); track d.id) {
+          <option [value]="d.id">{{ d.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="stories-grid">
+    @if (stories().length === 0 && !loadingStories()) {
+      <div class="no-stories">No success stories published yet. Check back soon!</div>
+    }
+    @for (story of stories(); track story.id) {
+      <div class="story-card">
+        @if (story.afterImageUrl) {
+          <img [src]="story.afterImageUrl" [alt]="story.beneficiaryName" class="story-image" loading="lazy">
+        } @else {
+          <div class="story-image-placeholder">No Image</div>
+        }
+        <div class="story-body">
+          <span class="story-district-badge">{{ story.districtName }}</span>
+          <h3 class="story-name">{{ story.beneficiaryName }}</h3>
+          <p class="story-age">{{ story.age }} {{ story.ageUnit || 'years' }} old</p>
+          <p class="story-diagnosis">{{ story.diagnosis }}</p>
+          <p class="story-treatment">{{ story.treatment }}</p>
+        </div>
+        <div class="story-footer">
+          <span>Detected at: {{ story.detectedAt }}</span>
+          <span>{{ story.publishedAt | date:'mediumDate' }}</span>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="stories-pagination">
+      <button class="btn-page" [disabled]="currentPage() === 0" (click)="goToPage(currentPage() - 1)">&laquo; Prev</button>
+      @for (p of pageNumbers(); track p) {
+        <button class="btn-page" [class.active]="p === currentPage()" (click)="goToPage(p)">{{ p + 1 }}</button>
+      }
+      <button class="btn-page" [disabled]="!hasNext()" (click)="goToPage(currentPage() + 1)">Next &raquo;</button>
+    </div>
+  }
+</section>
+
+<!-- About NIROGI -->
+<section id="about" class="about-section">
+  <div class="about-content">
+    <h2 class="section-title">About NIROGI Haryana</h2>
+    <p class="section-subtitle">Non-Communicable Disease Screening Programme</p>
+    <p>NIROGI (Non-communicable disease Intervention for Risk reduction, Observation and General awareness through Identification) is a flagship health initiative by the Government of Haryana under the Parivar Pehchan Patra (PPP) framework. The programme provides free-of-cost screening for non-communicable diseases to over 25 lakh beneficiaries across all 22 districts of Haryana.</p>
+    <div class="about-features">
+      <div class="about-feature">
+        <div class="about-feature-icon">&#x1F3E5;</div>
+        <h4>Free Screening</h4>
+        <p>Comprehensive NCD screening at no cost to PPP beneficiaries</p>
+      </div>
+      <div class="about-feature">
+        <div class="about-feature-icon">&#x1F4CA;</div>
+        <h4>6 Categories</h4>
+        <p>Age-appropriate screening from infants to senior citizens</p>
+      </div>
+      <div class="about-feature">
+        <div class="about-feature-icon">&#x1F3E0;</div>
+        <h4>22 Districts</h4>
+        <p>State-wide coverage ensuring no one is left behind</p>
+      </div>
+      <div class="about-feature">
+        <div class="about-feature-icon">&#x2764;&#xFE0F;</div>
+        <h4>Early Detection</h4>
+        <p>Catching diseases early saves lives and reduces treatment costs</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Leadership -->
+<section class="leadership-section">
+  <h2 class="section-title">Leadership</h2>
+  <p class="section-subtitle">Driving the vision of a healthier Haryana</p>
+  <div class="leaders-grid">
+    <div class="leader-card">
+      <div class="leader-avatar">CM</div>
+      <h3>Chief Minister</h3>
+      <p>Government of Haryana</p>
+    </div>
+    <div class="leader-card">
+      <div class="leader-avatar">HM</div>
+      <h3>Health Minister</h3>
+      <p>Department of Health & Family Welfare</p>
+    </div>
+    <div class="leader-card">
+      <div class="leader-avatar">PS</div>
+      <h3>Principal Secretary</h3>
+      <p>Health Department, Haryana</p>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="public-footer">
+  <div class="footer-content">
+    <div class="footer-brand">
+      <h3>NIROGI Haryana</h3>
+      <p>Non-Communicable Disease Screening Programme under the Parivar Pehchan Patra (PPP) framework. Providing free health screening to beneficiaries across all 22 districts of Haryana.</p>
+    </div>
+    <div class="footer-links">
+      <h4>Quick Links</h4>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#stories">Success Stories</a>
+      <a href="#about">About NIROGI</a>
+      <a routerLink="/login">Staff Login</a>
+    </div>
+    <div class="footer-links">
+      <h4>Contact</h4>
+      <a>Department of Health</a>
+      <a>Government of Haryana</a>
+      <a>Chandigarh, India</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    &copy; 2026 NIROGI Haryana — Government of Haryana. All rights reserved.
+  </div>
+</footer>
