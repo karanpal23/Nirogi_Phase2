@@ -2,6 +2,7 @@ package com.example.nirogi.beneficiary.dto;
 
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import lombok.*;
 
@@ -20,7 +21,7 @@ public class BeneficiarySearchResponseDTO {
     private String firstName;
 
     private String lastName;
-    
+
     private String fatherHusbandFirstname;
 
     private LocalDate dateOfBirth;
@@ -32,4 +33,11 @@ public class BeneficiarySearchResponseDTO {
     private String district;
 
     private Double income;
+
+    /**
+     * Date/time of the most recent screening for this beneficiary,
+     * or {@code null} if never screened. Populated by a correlated
+     * subquery in the repository so the frontend can show "View" vs "Next".
+     */
+    private LocalDateTime lastScreeningDate;
 }

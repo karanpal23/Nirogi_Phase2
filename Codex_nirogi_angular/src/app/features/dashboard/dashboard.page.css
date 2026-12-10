@@ -1,61 +1,679 @@
+/* ===================== Header actions ===================== */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-shrink: 0;
+}
+
+.updated-at {
+  font-size: 0.8rem;
+  color: var(--ink-500);
+  white-space: nowrap;
+}
+
+/* ===================== Top row: hero + KPIs side by side ===================== */
+
+.top-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.85rem;
+  margin-block-end: 0.75rem;
+}
+
+/*
+ * Gradient stays at/darker than orange-800 throughout (never orange-700 or
+ * lighter) so the white/light-peach text keeps WCAG AA contrast (>=4.5:1 for
+ * the small label/caption text) at every point - checked with
+ * validate_palette.js's exported contrast(a, b), not eyeballed.
+ */
+.hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex: 1 1 36%;
+  min-width: 19rem;
+  padding: 0.95rem 1.25rem;
+  border-radius: 0.6rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.14), transparent 55%),
+    linear-gradient(120deg, var(--haryana-orange-800), #0B2E50 85%);
+  box-shadow: 0 1.2rem 2.6rem rgb(16 66 111 / 0.25);
+}
+
+.hero-banner__main {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.hero-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.6rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+
+.hero-label {
+  margin: 0;
+  color: #b3d5f0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.hero-figure {
+  display: block;
+  margin: 0.1rem 0;
+  color: #fff;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: proportional-nums;
+}
+
+.hero-caption {
+  margin: 0;
+  color: #b3d5f0;
+  font-size: 0.74rem;
+}
+
+.hero-banner__secondary {
+  display: flex;
+  gap: 1rem;
+  padding-inline-start: 1rem;
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+}
+
+.hero-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 6.5rem;
+}
+
+.hero-stat strong {
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 780;
+}
+
+.hero-stat span {
+  color: #b3d5f0;
+  font-size: 0.7rem;
+  font-weight: 620;
+}
+
+.hero-stat__split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0;
+  color: #b3d5f0;
+  font-size: 0.68rem;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-stat__split span[aria-hidden] {
+  color: rgb(179 213 240 / 0.55);
+}
+
+/* ===================== KPI row ===================== */
+
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-block-end: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  flex: 1 1 60%;
 }
+
+/* ===================== Panel header with icon badge ===================== */
+
+.panel__title {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.panel-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1.9rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.45rem;
+}
+
+.panel-icon.tone-orange {
+  color: var(--haryana-orange-800);
+  background: var(--haryana-orange-100);
+}
+
+.panel-icon.tone-green {
+  color: var(--haryana-green-800);
+  background: var(--haryana-green-100);
+}
+
+.panel-icon.tone-blue {
+  color: #0d4a8f;
+  background: #dfeaf9;
+}
+
+.section-label {
+  margin: 0.9rem 0 0.6rem;
+  padding-block-start: 0.2rem;
+  border-top: 1px solid var(--line);
+  color: var(--haryana-orange-700);
+  font-size: 0.76rem;
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ===================== Screening pipeline ===================== */
+
+.pipeline-panel {
+  margin-block-end: 0.75rem;
+}
+
+.pipeline-panel .panel__header,
+.pipeline-panel .panel__body {
+  padding: 0.75rem 1rem;
+}
+
+/* Income-band filter chips. Active state carries BOTH a fill change and a weight
+   change, never color alone, so the selection survives greyscale/CVD viewing. */
+.band-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.band-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-700);
+  font-size: 0.74rem;
+  font-weight: 640;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.band-chip:hover:not(.is-active) {
+  background: var(--haryana-orange-50);
+  color: var(--ink-900);
+}
+
+.band-chip.is-active {
+  border-color: var(--haryana-orange-800);
+  background: var(--haryana-orange-800);
+  color: #fff;
+  font-weight: 760;
+}
+
+.band-chip__count {
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-600);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.band-chip.is-active .band-chip__count {
+  background: rgb(255 255 255 / 0.22);
+  color: #fff;
+}
+
+.pipeline-layout {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.pipeline-bar {
+  display: flex;
+  height: 0.9rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.pipeline-seg {
+  display: block;
+  height: 100%;
+}
+
+.pipeline-seg:not(:last-child) {
+  border-right: 2px solid var(--surface);
+}
+
+.pipeline-legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-block-start: 0.75rem;
+}
+
+.pipeline-legend__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--surface-soft);
+}
+
+.pipeline-legend__item i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+}
+
+.pipeline-legend__label {
+  color: var(--ink-700);
+  font-size: 0.76rem;
+  font-weight: 680;
+}
+
+.pipeline-legend__item strong {
+  grid-column: 3;
+  color: var(--ink-900);
+  font-size: 0.88rem;
+}
+
+.pipeline-legend__item small {
+  grid-column: 2 / span 2;
+  color: var(--ink-500);
+  font-size: 0.68rem;
+}
+
+/* Cohort tiles (revisited / 70+). Intentionally neutral-toned and set apart from
+   the pipeline bar: these overlap the status segments rather than partitioning the
+   total, so giving them segment colors would imply a part-to-whole they aren't. */
+.cohort-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-block-start: 0.85rem;
+  padding-block-start: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.cohort-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--haryana-orange-50);
+}
+
+.cohort-tile__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cohort-tile__label {
+  color: var(--ink-700);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.cohort-tile__share {
+  color: var(--haryana-orange-800);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cohort-tile__value {
+  color: var(--ink-900);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cohort-tile__helper {
+  color: var(--ink-500);
+  font-size: 0.7rem;
+}
+
+/* Shared segment tones — used by both the pipeline bar and doctor-productivity bars.
+   Order kept green/blue/amber/muted (never green next to amber) per
+   validate_palette.js: adjacent green+amber fails CVD separation. */
+.seg-completed {
+  background: var(--haryana-green-600);
+}
+
+.seg-pending {
+  background: var(--blue-600);
+}
+
+.seg-referred {
+  background: var(--warning);
+}
+
+.seg-other {
+  background: var(--ink-600);
+}
+
+/* ===================== Chart grid ===================== */
 
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 0.75rem;
 }
+
+.dashboard-grid .panel__header,
+.dashboard-grid .panel__body {
+  padding: 0.75rem 1rem;
+}
+
+/* The combined categories-by-district card carries more data than the others, so
+   let it span both columns on the standard grid. Auto-collapses on narrow screens. */
+.dashboard-grid .panel-wide {
+  grid-column: 1 / -1;
+}
+
+/* ===================== Categories by district (stacked bar per row) ===================== */
+
+.district-cat-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 0.9fr) minmax(8rem, 2.4fr) 3.5rem;
+  gap: 0.6rem;
+  align-items: center;
+  padding-block: 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.district-cat-row:last-child {
+  border-bottom: none;
+}
+
+.district-cat-row__name {
+  color: var(--ink-700);
+  font-size: 0.82rem;
+  font-weight: 680;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.district-cat-row__bar {
+  display: flex;
+  height: 0.7rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.district-cat-row__bar span {
+  display: block;
+  height: 100%;
+}
+
+.district-cat-row__bar span:not(:last-child) {
+  border-right: 2px solid var(--surface);
+}
+
+.district-cat-row__total {
+  color: var(--ink-900);
+  font-size: 0.82rem;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* CAT1..CAT6 tones - youngest to oldest. Palette walks the ordinal ramp used
+   elsewhere (SimpleBarChart tone="ordinal"), kept in this spectral order so
+   adjacent-band contrast stays legible in greyscale. */
+.cat-1 { background: #2f7a3d; }
+.cat-2 { background: #5aa64a; }
+.cat-3 { background: #c48a1b; }
+.cat-4 { background: var(--haryana-orange-700); }
+.cat-5 { background: #a13a1a; }
+.cat-6 { background: #5b2c85; }
+
+.cat-legend {
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+}
+
+/* ===================== Pending lab reports by district ===================== */
+
+.band-chip[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Groups filter controls (chips/dropdown/legend) and the section toolbar on one
+   line so every panel header has a consistent right-side control area. */
+.panel__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.window-select {
+  display: inline-flex;
+  align-items: center;
+}
+
+.window-select select {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--ink-800);
+  font-size: 0.78rem;
+  font-weight: 640;
+  cursor: pointer;
+}
+
+.window-select select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ===================== Stats table (shared by every panel's table view) ===================== */
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 0.4rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.stats-table thead th {
+  background: var(--surface-soft);
+  color: var(--ink-700);
+  font-size: 0.72rem;
+  font-weight: 720;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.stats-table td { color: var(--ink-800); }
+
+.stats-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-table tbody tr:last-child td { border-bottom: none; }
 
 h2 {
   margin: 0;
   color: var(--ink-900);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
 }
 
 .panel__header p {
-  margin: 0.2rem 0 0;
+  margin: 0.1rem 0 0;
   color: var(--ink-500);
+  font-size: 0.78rem;
 }
 
-.productivity {
-  display: grid;
-  gap: 0.75rem;
+.mini-legend {
+  display: flex;
+  gap: 0.9rem;
+  flex-shrink: 0;
 }
 
-.productivity div {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 0.75rem;
+.mini-legend span {
+  display: flex;
   align-items: center;
-  padding-block-end: 0.75rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.productivity span {
-  color: var(--ink-500);
-  font-size: 0.86rem;
+  gap: 0.35rem;
+  color: var(--ink-600);
+  font-size: 0.74rem;
   font-weight: 680;
 }
 
-@media (max-width: 1100px) {
-  .metrics,
+.mini-legend i {
+  display: block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+}
+
+.overflow-hint {
+  margin: 0.6rem 0 0;
+  color: var(--ink-500);
+  font-size: 0.72rem;
+  font-style: italic;
+}
+
+.empty {
+  margin: 0;
+  color: var(--ink-500);
+}
+
+@media (min-width: 1500px) {
   .dashboard-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 720px) {
-  .metrics,
+@media (max-width: 1100px) {
   .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pipeline-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .top-row {
+    flex-direction: column;
+  }
+
+  .hero-banner {
+    min-width: 0;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .hero-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-banner__secondary {
+    padding-inline-start: 0;
+    border-left: none;
+    padding-block-start: 0.75rem;
+    border-top: 1px solid rgb(255 255 255 / 0.25);
+    width: 100%;
+  }
+
+  .pipeline-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .metrics,
+  .dashboard-grid,
+  .pipeline-legend,
+  .cohort-row {
     grid-template-columns: 1fr;
   }
 
-  .productivity div {
+  /* Let the chips drop onto their own full-width line instead of squeezing the title. */
+  .pipeline-panel .panel__header {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .band-filter {
+    width: 100%;
+  }
+
+  .doctor-row {
     grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+
+  .doctor-row__stats {
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
   }
 }

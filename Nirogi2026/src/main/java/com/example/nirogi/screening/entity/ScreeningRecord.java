@@ -31,6 +31,22 @@ import java.time.LocalDateTime;
                 @Index(
                         name = "idx_screening_date",
                         columnList = "screeningDate"
+                ),
+
+                // Added in Phase 2 Step 1 to support dashboard GROUP BY aggregates.
+                @Index(
+                        name = "idx_screening_district",
+                        columnList = "districtId"
+                ),
+
+                @Index(
+                        name = "idx_screening_doctor",
+                        columnList = "doctorId"
+                ),
+
+                @Index(
+                        name = "idx_screening_category",
+                        columnList = "screeningCategory"
                 )
         }
 )

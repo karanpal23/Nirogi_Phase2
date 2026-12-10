@@ -1,0 +1,51 @@
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 8rem;
+  margin-inline: auto;
+  aspect-ratio: 1;
+}
+
+svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+circle {
+  fill: none;
+  stroke-width: 10;
+}
+
+.ring__track {
+  stroke: var(--haryana-green-100);
+}
+
+.ring__fill {
+  stroke: var(--haryana-green-600);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease;
+}
+
+.ring__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.ring__center strong {
+  color: var(--ink-900);
+  font-size: 1.4rem;
+  font-weight: 780;
+}
+
+.ring__center span {
+  color: var(--ink-500);
+  font-size: 0.72rem;
+  font-weight: 660;
+}

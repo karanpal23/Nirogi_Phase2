@@ -1,7 +1,12 @@
-<div class="chart" role="img" [attr.aria-label]="ariaLabel()">
-  @for (item of normalizedData(); track item.label) {
+<div class="chart" [class]="'tone-' + tone()" role="img" [attr.aria-label]="ariaLabel()">
+  @for (item of normalizedData(); track item.label; let i = $index) {
     <div class="bar-row">
-      <span>{{ item.label }}</span>
+      <span class="bar-label">
+        @if (showRank()) {
+          <em class="rank">{{ i + 1 }}</em>
+        }
+        {{ item.label }}
+      </span>
       <div class="bar-track">
         <i [style.width.%]="item.width"></i>
       </div>

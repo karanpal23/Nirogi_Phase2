@@ -84,6 +84,20 @@ public class MasterDataController {
         return service.importDistricts(file, adminId);
     }
 
+    @PreAuthorize("hasRole('SUPERADMIN') or hasRole('ADMIN')")
+    @PostMapping(
+            value = "/import/facilities",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ImportResultDTO importFacilities(
+            @RequestParam("file") MultipartFile file
+    ) throws Exception {
+
+        Long adminId = SecurityUtil.getCurrentUserId();
+
+        return service.importFacilities(file, adminId);
+    }
+
     /*
      ============================================================
      FETCH APIs

@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+/**
+ * orange/green/blue: single-hue solid fill for a one-series magnitude chart.
+ * ordinal: fixed 6-step light->dark ramp for the CAT1-CAT6 age-band chart, where
+ * position in the ramp (not the value) carries the category's order.
+ */
+export type ChartTone = 'orange' | 'green' | 'blue' | 'ordinal';
+
 @Component({
   selector: 'app-simple-bar-chart',
   standalone: true,
@@ -10,6 +17,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 export class SimpleBarChartComponent {
   readonly data = input<Array<{ label: string; value: number }>>([]);
   readonly ariaLabel = input('Aggregate chart');
+  readonly tone = input<ChartTone>('orange');
+  /** Shows a rank badge (1, 2, 3...) before each label - only meaningful for ranked lists. */
+  readonly showRank = input(false);
+
   readonly normalizedData = computed(() => {
     const data = this.data();
     const max = Math.max(...data.map((item) => item.value), 1);

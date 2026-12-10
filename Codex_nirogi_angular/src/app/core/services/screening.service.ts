@@ -6,8 +6,10 @@ import { apiUrl } from '../http/api-url';
 import {
   CategoryFormPayload,
   CreateScreeningRequest,
+  CreateScreeningWithDataRequest,
   SaveScreeningDataRequest,
   ScreeningDataView,
+  ScreeningHistoryItem,
   ScreeningResponse,
 } from '../models/nirogi.models';
 
@@ -17,6 +19,10 @@ export class ScreeningService {
 
   create(request: CreateScreeningRequest): Observable<ScreeningResponse> {
     return this.http.post<ScreeningResponse>(apiUrl('/screening/create'), request);
+  }
+
+  createWithData(request: CreateScreeningWithDataRequest): Observable<ScreeningResponse> {
+    return this.http.post<ScreeningResponse>(apiUrl('/screening/create-with-data'), request);
   }
 
   saveData(referenceId: string, payload: CategoryFormPayload): Observable<{ referenceId: string; message: string }> {
@@ -35,5 +41,12 @@ export class ScreeningService {
 
   getData(referenceId: string): Observable<ScreeningDataView> {
     return this.http.get<ScreeningDataView>(apiUrl(`/screening-data/${encodeURIComponent(referenceId)}`));
+  }
+
+  /** Returns all screening records for a beneficiary, newest first. */
+  getHistory(memberId: string): Observable<ScreeningHistoryItem[]> {
+    return this.http.get<ScreeningHistoryItem[]>(
+      apiUrl(`/screening/history/${encodeURIComponent(memberId)}`),
+    );
   }
 }

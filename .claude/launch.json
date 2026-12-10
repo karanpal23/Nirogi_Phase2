@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "angular-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "ng", "--prefix", "Codex_nirogi_angular", "--", "serve", "--port", "4201"],
+      "port": 4201
+    }
+  ]
+}
