@@ -1,38 +1,97 @@
 .chart {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.55rem;
 }
 
 .bar-row {
   display: grid;
-  grid-template-columns: minmax(7rem, 0.8fr) minmax(8rem, 2fr) minmax(3rem, auto);
-  gap: 0.75rem;
+  grid-template-columns: minmax(6rem, 0.8fr) minmax(7rem, 2fr) minmax(2.5rem, auto);
+  gap: 0.6rem;
   align-items: center;
-  min-height: 2rem;
+  min-height: 1.6rem;
 }
 
-span {
+.bar-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   color: var(--ink-700);
   font-weight: 680;
+  font-size: 0.86rem;
+}
+
+.rank {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-600);
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 780;
 }
 
 .bar-track {
   height: 0.65rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #e6eef3;
+  background: var(--surface-soft);
 }
 
 i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--teal-600), #2563eb);
+  background: var(--haryana-orange-600);
+}
+
+/* Single-hue solid fills - one series per chart, so no legend is needed. */
+.chart.tone-green i {
+  background: var(--haryana-green-600);
+}
+
+.chart.tone-blue i {
+  background: var(--blue-600);
+}
+
+/*
+ * Ordinal ramp for the CAT1-CAT6 age-band chart: position in the 6-step ramp
+ * carries the category's order (light = youngest, dark = oldest), independent
+ * of value - bar length still encodes the count. Validated with
+ * scripts/validate_palette.js --ordinal (monotone L, step gaps >= 0.06 dL,
+ * light-end contrast >= 2:1, single hue).
+ */
+.chart.tone-ordinal .bar-row:nth-child(1) i {
+  background: #f6995a;
+}
+
+.chart.tone-ordinal .bar-row:nth-child(2) i {
+  background: #f37520;
+}
+
+.chart.tone-ordinal .bar-row:nth-child(3) i {
+  background: #d05a0b;
+}
+
+.chart.tone-ordinal .bar-row:nth-child(4) i {
+  background: #a04508;
+}
+
+.chart.tone-ordinal .bar-row:nth-child(5) i {
+  background: #743206;
+}
+
+.chart.tone-ordinal .bar-row:nth-child(6) i {
+  background: #4e2104;
 }
 
 strong {
   color: var(--ink-800);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .empty {

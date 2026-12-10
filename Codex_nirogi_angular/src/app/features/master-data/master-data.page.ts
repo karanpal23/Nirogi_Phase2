@@ -19,6 +19,7 @@ export class MasterDataPage {
   private readonly masterDataService = inject(MasterDataService);
 
   readonly saving = signal(false);
+  readonly savingTarget = signal<'district' | 'facilityType' | 'designation' | null>(null);
   readonly message = signal('');
 
   readonly districtForm = this.fb.group({ name: ['', Validators.required] });
@@ -36,11 +37,16 @@ export class MasterDataPage {
   });
 
   createDistrict(): void {
-    this.runCreate(() => this.masterDataService.createDistrict(this.districtForm.controls.name.value), 'District created.');
+    this.runCreate(
+      'district',
+      () => this.masterDataService.createDistrict(this.districtForm.controls.name.value),
+      'District created.',
+    );
   }
 
   createFacilityType(): void {
     this.runCreate(
+      'facilityType',
       () =>
         this.masterDataService.createFacilityType(
           this.facilityTypeForm.controls.name.value,
@@ -52,6 +58,7 @@ export class MasterDataPage {
 
   createDesignation(): void {
     this.runCreate(
+      'designation',
       () =>
         this.masterDataService.createDesignation(
           this.designationForm.controls.name.value,
@@ -65,11 +72,21 @@ export class MasterDataPage {
     return items?.map((item) => item.name).join(', ') || 'No records loaded';
   }
 
-  private runCreate(requestFactory: () => ReturnType<MasterDataService['createDistrict']>, success: string): void {
+  private runCreate(
+    target: 'district' | 'facilityType' | 'designation',
+    requestFactory: () => ReturnType<MasterDataService['createDistrict']>,
+    success: string,
+  ): void {
     this.saving.set(true);
+    this.savingTarget.set(target);
     this.message.set('');
     requestFactory()
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.savingTarget.set(null);
+        }),
+      )
       .subscribe({
         next: () => this.message.set(success),
         error: (error) => this.message.set(error.error?.message ?? 'Unable to save master data.'),

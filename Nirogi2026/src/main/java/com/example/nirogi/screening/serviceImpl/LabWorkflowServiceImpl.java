@@ -1,6 +1,8 @@
 package com.example.nirogi.screening.serviceImpl;
 
 
+import com.example.nirogi.common.exception.BusinessException;
+import com.example.nirogi.common.exception.ResourceNotFoundException;
 import com.example.nirogi.screening.dto.*;
 import com.example.nirogi.screening.entity.*;
 import com.example.nirogi.screening.enums.*;
@@ -28,6 +30,14 @@ public class LabWorkflowServiceImpl
 
     private final LabWorkflowRepository workflowRepo;
 
+    private final com.example.nirogi.screening.repository.LabQueueRepository labQueueRepo;
+
+
+    @Override
+    public java.util.List<com.example.nirogi.screening.dto.LabQueueItemDTO> getPendingQueue() {
+        return labQueueRepo.findPendingQueue();
+    }
+
 
     @Override
     public LabOrderResponseDTO createLabOrder(
@@ -39,9 +49,7 @@ public class LabWorkflowServiceImpl
                 screeningRepo.findByReferenceId(
                         request.getReferenceId()
                 ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Invalid reference ID"
-                        )
+                        new ResourceNotFoundException("Screening record", request.getReferenceId())
                 );
 
         ScreeningLabOrder existingOrder =
@@ -51,9 +59,7 @@ public class LabWorkflowServiceImpl
 
         if (existingOrder != null) {
 
-            throw new RuntimeException(
-                    "Lab order already exists"
-            );
+            throw new BusinessException("A lab order already exists for reference: " + request.getReferenceId());
         }
 
         ScreeningLabOrder order =
@@ -187,9 +193,7 @@ public class LabWorkflowServiceImpl
 	            orderRepo.findByReferenceId(
 	                    request.getReferenceId()
 	            ).orElseThrow(() ->
-	                    new RuntimeException(
-	                            "Lab order not found"
-	                    )
+	                    new ResourceNotFoundException("Lab order", request.getReferenceId())
 	            );
 	
 	    for (LabResultItemDTO item
@@ -200,10 +204,7 @@ public class LabWorkflowServiceImpl
 	                        order.getId(),
 	                        item.getTestCode()
 	                ).orElseThrow(() ->
-	                        new RuntimeException(
-	                                "Lab test not found: "
-	                                        + item.getTestCode()
-	                        )
+	                        new ResourceNotFoundException("Lab test " + item.getTestCode() + " in order", order.getId())
 	                );
 	
 	        test.setResultValue(
@@ -270,13 +271,15 @@ public class LabWorkflowServiceImpl
 	                screeningRepo.findByReferenceId(
 	                        request.getReferenceId()
 	                ).orElseThrow(() ->
-	                        new RuntimeException(
-	                                "Screening not found"
-	                        )
+	                        new ResourceNotFoundException("Screening record", request.getReferenceId())
 	                );
 	
 	        screening.setStatus(
-	                ScreeningStatus.PENDING
+	                ScreeningStatus.COMPLETED
+	        );
+	
+	        screening.setCompletedAt(
+	                LocalDateTime.now()
 	        );
 	
 	        screeningRepo.save(screening);
@@ -286,9 +289,7 @@ public class LabWorkflowServiceImpl
 	                .findByScreeningRecordId(
 	                        screening.getId()
 	                ).orElseThrow(() ->
-	                        new RuntimeException(
-	                                "Workflow not found"
-	                        )
+	                        new ResourceNotFoundException("Lab workflow for screening", screening.getId())
 	                );
 	
 	        workflow.setLabStatus(
@@ -320,9 +321,7 @@ public class LabWorkflowServiceImpl
                 orderRepo.findByReferenceId(
                         referenceId
                 ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Lab order not found"
-                        )
+                        new ResourceNotFoundException("Lab order", referenceId)
                 );
 
         List<ScreeningLabTest> tests =

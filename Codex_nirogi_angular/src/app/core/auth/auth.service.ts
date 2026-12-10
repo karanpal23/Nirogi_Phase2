@@ -14,6 +14,7 @@ export class AuthService {
 
   readonly currentUser = signal<AuthUser | null>(null);
   readonly loading = signal(false);
+  readonly logoutLoading = signal(false);
   readonly initialized = signal(false);
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
   readonly displayName = computed(() => {
@@ -61,11 +62,22 @@ export class AuthService {
   }
 
   logout(): void {
-    this.http.post<void>(apiUrl('/auth/logout'), {}).pipe(catchError(() => of(undefined))).subscribe(() => {
-      this.currentUser.set(null);
-      this.initialized.set(true);
-      this.router.navigateByUrl('/login', { replaceUrl: true });
-    });
+    if (this.logoutLoading()) {
+      return;
+    }
+
+    this.logoutLoading.set(true);
+    this.http
+      .post<void>(apiUrl('/auth/logout'), {})
+      .pipe(
+        catchError(() => of(undefined)),
+        finalize(() => this.logoutLoading.set(false)),
+      )
+      .subscribe(() => {
+        this.currentUser.set(null);
+        this.initialized.set(true);
+        this.router.navigateByUrl('/login', { replaceUrl: true });
+      });
   }
 
   hasAnyRole(roles: UserRole[] | undefined): boolean {

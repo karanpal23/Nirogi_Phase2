@@ -1,37 +1,166 @@
+/* Shrink shared page-header just on this tab so users don't scroll */
+:host ::ng-deep .page-header {
+  margin-block-end: 0.35rem;
+}
+
+:host ::ng-deep .page-header h1 {
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+:host ::ng-deep .page-header .eyebrow {
+  font-size: 0.6rem;
+  margin-bottom: 0.05rem;
+}
+
+:host ::ng-deep .page-header .subtitle {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  margin-top: 0.1rem;
+  max-width: 34rem;
+}
+
 .facility-form {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 0.55rem 0.85rem;
+}
+
+.facility-form .field span {
+  font-size: 0.72rem;
 }
 
 .button-row {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.15rem;
+}
+
+.header-action {
+  align-self: center;
+  white-space: nowrap;
+  padding-inline: 0.85rem;
+  font-size: 0.78rem;
 }
 
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-block-start: 1rem;
+  gap: 0.6rem;
+  margin-block-start: 0.6rem;
 }
 
 h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.85rem;
 }
 
 .list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.35rem;
 }
 
 .list span {
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 0.35rem 0.65rem;
+  padding: 0.2rem 0.5rem;
   background: var(--surface-soft);
-  font-weight: 680;
+  font-weight: 640;
+  font-size: 0.72rem;
+}
+
+/* Bulk import dialog */
+.bulk-dialog {
+  border: none;
+  border-radius: 0.75rem;
+  padding: 0;
+  width: min(560px, 92vw);
+  max-height: 90vh;
+  background: var(--surface, #fff);
+  color: inherit;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.bulk-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--ink-600, #555);
+  padding: 0.15rem 0.4rem;
+}
+
+.dialog-body {
+  padding: 0.9rem 1.1rem;
+  display: grid;
+  gap: 0.7rem;
+  overflow-y: auto;
+}
+
+.dialog-body code {
+  background: var(--surface-soft);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.bulk-result {
+  display: grid;
+  gap: 0.4rem;
+  padding-block-start: 0.4rem;
+  border-top: 1px dashed var(--line);
+}
+
+.bulk-counts {
+  display: flex;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+
+.bulk-errors ul {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.15rem;
+  max-height: 200px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
 }
 
 @media (max-width: 900px) {

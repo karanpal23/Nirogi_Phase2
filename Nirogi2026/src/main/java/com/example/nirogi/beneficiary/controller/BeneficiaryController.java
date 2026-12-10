@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
+
 @RestController
 @RequestMapping("/beneficiary")
 @RequiredArgsConstructor
@@ -19,7 +21,7 @@ public class BeneficiaryController {
 
     @PostMapping("/sync")
     public BeneficiarySyncResponseDTO syncBeneficiaries(
-            @RequestBody BeneficiarySyncRequestDTO request
+            @Valid @RequestBody BeneficiarySyncRequestDTO request
     ) {
 
         Long userId =

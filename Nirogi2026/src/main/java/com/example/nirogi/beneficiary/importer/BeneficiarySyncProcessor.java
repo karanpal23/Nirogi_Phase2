@@ -7,10 +7,14 @@ import com.example.nirogi.beneficiary.mapper.BeneficiaryMapper;
 import com.example.nirogi.beneficiary.repository.*;
 import com.example.nirogi.beneficiary.rules.BeneficiaryComparisonRule;
 import com.example.nirogi.beneficiary.util.BeneficiaryHashUtil;
+import com.example.nirogi.common.exception.BusinessException;
+import com.example.nirogi.common.exception.ResourceNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,7 +37,46 @@ public class BeneficiarySyncProcessor {
     private final BeneficiaryHashUtil hashUtil;
 
 
-    public void process(
+    /**
+     * Process ONE record in its OWN transaction ({@code REQUIRES_NEW}) - the
+     * isolation path. A failure rolls back only this record's partial writes and
+     * never poisons the rest of the batch. Used as the fallback when a fast chunk
+     * fails, and on its own when chunking is disabled.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public SyncStatus process(
+            BeneficiaryPayloadDTO dto,
+            String batchId
+    ) {
+        return processInternal(dto, batchId);
+    }
+
+    /**
+     * Process a whole CHUNK in a single transaction - the fast path. All inserts
+     * share one transaction so Hibernate JDBC batching engages (far fewer round
+     * trips than one transaction per record). If ANY record throws, the entire
+     * chunk rolls back and the caller falls back to per-record {@link #process}.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public ChunkResult processChunk(
+            java.util.List<BeneficiaryPayloadDTO> chunk,
+            String batchId
+    ) {
+        ChunkResult result = new ChunkResult();
+        for (BeneficiaryPayloadDTO dto : chunk) {
+            // Self-invocation is intentional: processInternal shares THIS chunk's
+            // transaction (no REQUIRES_NEW), which is what enables batching.
+            SyncStatus outcome = processInternal(dto, batchId);
+            if (outcome == SyncStatus.SKIPPED) {
+                result.skipped++;
+            } else {
+                result.success++;
+            }
+        }
+        return result;
+    }
+
+    private SyncStatus processInternal(
             BeneficiaryPayloadDTO dto,
             String batchId
     ) {
@@ -46,21 +89,44 @@ public class BeneficiarySyncProcessor {
         switch (operationType) {
 
             case NEW:
-                processNew(dto, batchId);
-                break;
+                return processNew(dto, batchId);
 
             case MOD:
-                processMod(dto, batchId);
-                break;
+                return processMod(dto, batchId);
 
             case DEL:
-                processDelete(dto, batchId);
-                break;
+                return processDelete(dto, batchId);
+
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported operation type: " + operationType);
         }
     }
 
+    /** Tally returned by {@link #processChunk} on the happy (committed) path. */
+    public static class ChunkResult {
+        public int success;
+        public long skipped;
+    }
 
-    private void processNew(
+
+    /**
+     * Persist a FAILED sync log in its OWN transaction. Called by the orchestrator
+     * after {@link #process} threw and its transaction rolled back - so this log
+     * survives even though the record's writes did not.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordFailure(
+            BeneficiaryPayloadDTO dto,
+            String batchId,
+            OperationType operationType,
+            String message
+    ) {
+        createLog(dto, batchId, operationType, SyncStatus.FAILED, message);
+    }
+
+
+    private SyncStatus processNew(
             BeneficiaryPayloadDTO dto,
             String batchId
     ) {
@@ -80,7 +146,7 @@ public class BeneficiarySyncProcessor {
                     "Beneficiary already exists. Use MOD batch."
             );
 
-            return;
+            return SyncStatus.SKIPPED;
         }
 
         Beneficiary beneficiary =
@@ -107,10 +173,12 @@ public class BeneficiarySyncProcessor {
                 SyncStatus.SUCCESS,
                 "Beneficiary created"
         );
+
+        return SyncStatus.SUCCESS;
     }
 
 
-    private void processMod(
+    private SyncStatus processMod(
             BeneficiaryPayloadDTO dto,
             String batchId
     ) {
@@ -119,8 +187,8 @@ public class BeneficiarySyncProcessor {
                 beneficiaryRepo.findByMemberId(
                         dto.getMemberId()
                 ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Beneficiary not found"
+                        new ResourceNotFoundException(
+                                "Beneficiary", dto.getMemberId()
                         )
                 );
 
@@ -209,8 +277,8 @@ public class BeneficiarySyncProcessor {
                 .findByBeneficiaryIdAndIsLatestTrue(
                         beneficiary.getId()
                 ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Latest snapshot missing"
+                        new BusinessException(
+                                "Latest snapshot missing for member " + dto.getMemberId()
                         )
                 );
 
@@ -233,7 +301,7 @@ public class BeneficiarySyncProcessor {
                     "No changes detected"
             );
 
-            return;
+            return SyncStatus.SKIPPED;
         }
 
         latestSnapshot.setIsLatest(false);
@@ -256,10 +324,12 @@ public class BeneficiarySyncProcessor {
                 SyncStatus.SUCCESS,
                 "Beneficiary modified"
         );
+
+        return SyncStatus.SUCCESS;
     }
 
 
-    private void processDelete(
+    private SyncStatus processDelete(
             BeneficiaryPayloadDTO dto,
             String batchId
     ) {
@@ -268,8 +338,8 @@ public class BeneficiarySyncProcessor {
                 beneficiaryRepo.findByMemberId(
                         dto.getMemberId()
                 ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Beneficiary not found"
+                        new ResourceNotFoundException(
+                                "Beneficiary", dto.getMemberId()
                         )
                 );
 
@@ -278,8 +348,8 @@ public class BeneficiarySyncProcessor {
                 .findByBeneficiaryIdAndIsLatestTrue(
                         beneficiary.getId()
                 ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Latest snapshot missing"
+                        new BusinessException(
+                                "Latest snapshot missing for member " + dto.getMemberId()
                         )
                 );
 
@@ -303,6 +373,8 @@ public class BeneficiarySyncProcessor {
                 SyncStatus.SUCCESS,
                 "Beneficiary removed"
         );
+
+        return SyncStatus.SUCCESS;
     }
 
 

@@ -1,9 +1,12 @@
+@if (!reportReferenceId()) {
 <app-page-header
   eyebrow="Beneficiary master"
   title="Search by PPP ID"
   subtitle="Search beneficiary family members by PPP ID. District is optional and can remain blank for broader permitted lookup."
 />
+}
 
+@if (!reportReferenceId()) {
 <section class="panel">
   <form class="panel__body search-form" [formGroup]="form">
     <label class="field search-field">
@@ -13,13 +16,20 @@
 
     <label class="field">
       <span>District</span>
-      <select formControlName="districtId">
+      <select formControlName="districtName">
         <option [ngValue]="null">All permitted districts</option>
         @for (district of masterData()?.districts ?? []; track district.id) {
-          <option [ngValue]="district.id">{{ district.name }}</option>
+          <option [ngValue]="district.name">{{ district.name }}</option>
         }
       </select>
     </label>
+
+    @if (form.controls.pppId.value) {
+      <div class="field clear-field">
+        <span>&nbsp;</span>
+        <button type="button" class="ghost-button" (click)="clearSearch()">Clear</button>
+      </div>
+    }
   </form>
 </section>
 
@@ -33,12 +43,12 @@
   </div>
 
   @if (results().content.length) {
-    <cdk-virtual-scroll-viewport itemSize="112" class="viewport">
+    <cdk-virtual-scroll-viewport itemSize="72" minBufferPx="200" maxBufferPx="400" class="viewport">
       <article *cdkVirtualFor="let beneficiary of results().content; trackBy: trackMemberId" class="result-row">
         <div>
           <strong>{{ beneficiary.firstName }} {{ beneficiary.lastName }}</strong>
           <p>
-            {{ beneficiary.memberId }} - PPP {{ beneficiary.pppId }} - {{ beneficiary.gender }} -
+            PPP {{ beneficiary.pppId }} - {{ beneficiary.gender }} -
             {{ ageLabel(beneficiary) }}
           </p>
           <small>
@@ -52,14 +62,30 @@
             [label]="recentlyScreened(beneficiary) ? 'Screened within 2 years' : categoryLabel(beneficiary)"
             [tone]="recentlyScreened(beneficiary) ? 'warning' : 'success'"
           />
-          <button
-            type="button"
-            class="secondary-button"
-            [disabled]="recentlyScreened(beneficiary)"
-            (click)="startScreening(beneficiary)"
-          >
-            Next
-          </button>
+
+          <!-- Next: always show when NOT recently screened (eligible for new screening) -->
+          @if (!recentlyScreened(beneficiary)) {
+            <button
+              type="button"
+              class="secondary-button"
+              [disabled]="navigatingMemberId() === beneficiary.memberId"
+              [attr.aria-busy]="navigatingMemberId() === beneficiary.memberId ? 'true' : null"
+              (click)="startScreening(beneficiary)"
+            >
+              {{ navigatingMemberId() === beneficiary.memberId ? 'Opening...' : 'Next' }}
+            </button>
+          }
+
+          <!-- View: show whenever there is any past screening history -->
+          @if (hasScreeningHistory(beneficiary) || recentlyScreened(beneficiary)) {
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="viewHistory(beneficiary.memberId, beneficiary.firstName + ' ' + beneficiary.lastName)"
+            >
+              View
+            </button>
+          }
         </div>
       </article>
     </cdk-virtual-scroll-viewport>
@@ -70,3 +96,139 @@
     </div>
   }
 </section>
+}
+
+<!-- ── Screening history modal ─────────────────────────────────────────── -->
+@if (historyMemberId()) {
+  <div class="history-backdrop" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div class="history-card">
+      <button type="button" class="history-close" aria-label="Close" (click)="closeHistory()">&#x2715;</button>
+      <h2 id="history-title">Screening history</h2>
+      <p class="history-sub">{{ historyBeneficiaryName() }}</p>
+
+      @if (historyLoading()) {
+        <p class="muted">Loading history...</p>
+      } @else if (historyError()) {
+        <p class="alert">{{ historyError() }}</p>
+      } @else if (!historyItems().length) {
+        <p class="muted">No screening records found.</p>
+      } @else {
+        <div class="history-list">
+          @for (item of historyItems(); track item.referenceId) {
+            <div class="history-row">
+              <div class="history-meta">
+                <strong>{{ item.referenceId }}</strong>
+                <span>{{ item.category }} &middot; {{ item.screeningDate | date: 'dd MMM yyyy' }}</span>
+              </div>
+              <div class="history-actions">
+                <app-status-chip
+                  [label]="item.status"
+                  [tone]="item.status === 'COMPLETED' ? 'success' : 'warning'"
+                />
+                @if (item.status === 'COMPLETED' || item.status === 'PARTIAL_COMPLETED') {
+                  <button
+                    type="button"
+                    class="secondary-button sm"
+                    (click)="openReport(item.referenceId)"
+                  >
+                    View Report
+                  </button>
+                }
+                @if (item.status === 'PENDING_LAB') {
+                  <button
+                    type="button"
+                    class="primary-button sm"
+                    (click)="openInLab(item.referenceId)"
+                  >
+                    Pending Lab
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- ── Screening report inline view ────────────────────────────────────── -->
+@if (reportReferenceId()) {
+  <div class="report-inline">
+    <div class="report-topbar">
+      <div>
+        <h2 id="report-title">Screening Report</h2>
+        @if (reportData(); as data) {
+          <p class="report-ref">{{ data.referenceId }} &middot; {{ data.category }}</p>
+        }
+      </div>
+      <div class="report-topbar-actions">
+        @if (reportData()) {
+          <button type="button" class="primary-button sm" (click)="printReport()">
+            &#x1F4E5;&nbsp;Download PDF
+          </button>
+        }
+        <button type="button" class="report-close" aria-label="Close" (click)="closeReport()">
+          &#x2715;
+        </button>
+      </div>
+    </div>
+
+    @if (reportLoading()) {
+      <p class="muted report-state">Loading report...</p>
+    } @else if (reportError()) {
+      <p class="alert report-state">{{ reportError() }}</p>
+    } @else if (reportData(); as data) {
+
+      <!-- ── Printable region (id used by printReport()) ──────────── -->
+      <div class="report-body" id="nirogi-report-printable">
+
+        <!-- Patient header -->
+        <div class="rpt-header">
+          <p class="rpt-org">NIROGI HARYANA — HEALTH SCREENING REPORT</p>
+          <h1>{{ data.firstName }} {{ data.lastName }}</h1>
+          <p>
+            PPP&nbsp;{{ data.pppId }}
+            @if (data.gender) { &middot; {{ data.gender }} }
+            @if (data.age) { &middot; {{ data.age }}&nbsp;yrs }
+            @if (data.dateOfBirth) { &middot; DOB&nbsp;{{ data.dateOfBirth }} }
+          </p>
+          @if (data.districtName || data.facilityName) {
+            <p>
+              @if (data.districtName) { {{ data.districtName }} }
+              @if (data.districtName && data.facilityName) { &middot; }
+              @if (data.facilityName) { {{ data.facilityName }} }
+            </p>
+          }
+          <p>Ref:&nbsp;{{ data.referenceId }} &middot; Category&nbsp;{{ data.category }}</p>
+        </div>
+
+        <!-- Clinical sections in compact two-column grid -->
+        @if (reportSections().length) {
+          <div class="rpt-sections-grid">
+            @for (section of reportSections(); track section.sectionName) {
+              <div class="rpt-section">
+                <h3 class="rpt-section-title">{{ section.sectionName }}</h3>
+                @for (field of section.fields; track field.label) {
+                  <div class="rpt-field" [class.rpt-field--na]="field.value === 'NA'">
+                    <span class="rpt-label">{{ field.label }}</span>
+                    <span class="rpt-value">{{ field.value }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="muted">No clinical data recorded for this screening.</p>
+        }
+
+        <!-- Footer (shows in print too) -->
+        <div class="rpt-footer">
+          <p>Generated on {{ today | date: 'dd MMM yyyy' }} &mdash; Nirogi Haryana Health Screening Programme</p>
+        </div>
+      </div>
+      <!-- end printable region -->
+
+    }
+  </div>
+}

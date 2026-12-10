@@ -1,11 +1,13 @@
 package com.example.nirogi.screening.controller;
 
 import com.example.nirogi.auth.util.SecurityUtil;
+import com.example.nirogi.dashboard.event.DashboardChangedEvent;
 import com.example.nirogi.screening.dto.*;
 import com.example.nirogi.screening.service.LabWorkflowService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class LabWorkflowController {
 
     private final LabWorkflowService service;
+    private final ApplicationEventPublisher eventPublisher;
 
 
 
@@ -43,6 +46,11 @@ public class LabWorkflowController {
         );
     }
 
+    @GetMapping("/pending")
+    public java.util.List<LabQueueItemDTO> pendingQueue() {
+        return service.getPendingQueue();
+    }
+
     @PostMapping("/results")
     public LabOrderResponseDTO submitResult(
             @RequestBody
@@ -51,9 +59,14 @@ public class LabWorkflowController {
 
         Long userId =SecurityUtil.getCurrentUserId();
 
-        return service.submitLabResults(
+        LabOrderResponseDTO response = service.submitLabResults(
                 request,
                 userId
         );
+
+        // Lab results can move screenings to COMPLETED -> refresh dashboard.
+        eventPublisher.publishEvent(new DashboardChangedEvent("lab.results"));
+
+        return response;
     }
 }

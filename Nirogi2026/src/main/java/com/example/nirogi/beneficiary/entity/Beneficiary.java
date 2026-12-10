@@ -19,6 +19,20 @@ import javax.persistence.*;
                 @Index(
                         name = "idx_ppp_id",
                         columnList = "pppId"
+                ),
+
+                // Added Phase 2 Step 2: supports the name-prefix + mobile search path.
+                @Index(
+                        name = "idx_mobile_no",
+                        columnList = "mobileNo"
+                ),
+
+                // Supports the Nodal Officer family-list export (district + income-band filter
+                // over the full 2+ crore table). DEV/PROD (no ddl-auto) must also run
+                // db/migration/V3__family_export_index.sql.
+                @Index(
+                        name = "idx_beneficiary_district_income",
+                        columnList = "district, income"
                 )
         }
 )

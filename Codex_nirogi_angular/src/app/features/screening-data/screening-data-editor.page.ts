@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import {
@@ -20,6 +21,7 @@ import {
   ScreeningDataView,
 } from '../../core/models/nirogi.models';
 import { ScreeningService } from '../../core/services/screening.service';
+import { calculateAgeInMonths } from '../../core/utils/screening-category';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { StatusChipComponent } from '../../shared/ui/status-chip.component';
 import { CategoryFormComponent } from '../screening/category-forms/category-form.contract';
@@ -45,6 +47,8 @@ const CATEGORY_LOADERS: Record<ScreeningCategory, () => Promise<Type<CategoryFor
 export class ScreeningDataEditorPage {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly screeningService = inject(ScreeningService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private host?: ViewContainerRef;
   private componentRef?: ComponentRef<CategoryFormComponent>;
   private payloadSubscription?: { unsubscribe(): void };
@@ -91,6 +95,16 @@ export class ScreeningDataEditorPage {
         this.loadCategory(category);
       }
     });
+
+    // Auto-populate from query param (e.g. navigated from screening history modal)
+    const prefilledRef = this.route.snapshot.queryParamMap.get('referenceId');
+    if (prefilledRef) {
+      this.lookupForm.controls.referenceId.setValue(prefilledRef);
+      // Clear query param then auto-load
+      this.router.navigate([], { queryParams: {}, replaceUrl: true, relativeTo: this.route });
+      // defer load so the category host ViewChild has been set
+      Promise.resolve().then(() => this.loadExisting());
+    }
   }
 
   loadExisting(): void {
@@ -136,6 +150,11 @@ export class ScreeningDataEditorPage {
     const referenceId = this.lookupForm.controls.referenceId.value.trim();
 
     if (!payload || !referenceId || !this.editing()) {
+      return;
+    }
+
+    if (this.componentRef && !this.componentRef.instance.isValid()) {
+      this.componentRef.instance.markTouched();
       return;
     }
 
@@ -195,6 +214,14 @@ export class ScreeningDataEditorPage {
     this.host.clear();
 
     this.componentRef = this.host.createComponent(componentType);
+
+    // CAT2 shows only the age-relevant milestone bracket; other categories ignore this.
+    const withAge = this.componentRef.instance as CategoryFormComponent & {
+      setAgeInMonths?(months: number | null): void;
+    };
+    const dob = this.existing()?.dateOfBirth;
+    withAge.setAgeInMonths?.(dob ? calculateAgeInMonths(dob) : null);
+
     this.payloadSubscription = this.componentRef.instance.payloadChange.subscribe((payload) => this.payload.set(payload));
 
     const loadedPayload = this.loadedPayload();

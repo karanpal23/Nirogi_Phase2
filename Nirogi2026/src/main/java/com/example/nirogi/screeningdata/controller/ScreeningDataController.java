@@ -1,10 +1,12 @@
 package com.example.nirogi.screeningdata.controller;
 
+import com.example.nirogi.dashboard.event.DashboardChangedEvent;
 import com.example.nirogi.screeningdata.dto.*;
 import com.example.nirogi.screeningdata.service.ScreeningDataService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 public class ScreeningDataController {
 
     private final ScreeningDataService service;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     @PostMapping("/save")
@@ -20,9 +23,14 @@ public class ScreeningDataController {
             @RequestBody SaveScreeningDataDTO request
     ) {
 
-        return service.saveScreeningData(
+        ScreeningDataResponseDTO response = service.saveScreeningData(
                 request
         );
+
+        // Diagnosis/clinical indicators changed -> refresh dashboard diseaseStats.
+        eventPublisher.publishEvent(new DashboardChangedEvent("screeningData.saved"));
+
+        return response;
     }
 
 

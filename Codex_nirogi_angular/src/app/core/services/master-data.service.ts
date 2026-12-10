@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 
 import { apiUrl } from '../http/api-url';
-import { MasterDataItem, MasterDataResponse } from '../models/nirogi.models';
+import { ImportResult, MasterDataItem, MasterDataResponse } from '../models/nirogi.models';
 
 @Injectable({ providedIn: 'root' })
 export class MasterDataService {
@@ -55,5 +55,12 @@ export class MasterDataService {
   }): Observable<MasterDataItem> {
     this.facilityCache.delete(payload.districtId);
     return this.http.post<MasterDataItem>(apiUrl('/master-data/facility'), payload);
+  }
+
+  bulkImportFacilities(file: File): Observable<ImportResult> {
+    const body = new FormData();
+    body.append('file', file);
+    this.facilityCache.clear();
+    return this.http.post<ImportResult>(apiUrl('/master-data/import/facilities'), body);
   }
 }

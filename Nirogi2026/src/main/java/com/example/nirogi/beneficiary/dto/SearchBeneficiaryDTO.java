@@ -28,4 +28,13 @@ public class SearchBeneficiaryDTO {
     private String firstName;
 
     private String mobileNo;
+
+    /*
+        PAGINATION (added Phase 2 Step 2). Nullable - the service applies
+        safe defaults (page 0, size 20) and a hard cap when absent/invalid.
+     */
+
+    private Integer page;
+
+    private Integer size;
 }

@@ -9,7 +9,14 @@
     <div class="panel__header"><h2>District</h2></div>
     <form class="panel__body stack" [formGroup]="districtForm" (ngSubmit)="createDistrict()">
       <label class="field"><span>Name</span><input formControlName="name" /></label>
-      <button class="primary-button" [disabled]="districtForm.invalid || saving()">Create district</button>
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="districtForm.invalid || saving()"
+        [attr.aria-busy]="savingTarget() === 'district' ? 'true' : null"
+      >
+        {{ savingTarget() === 'district' ? 'Creating...' : 'Create district' }}
+      </button>
     </form>
   </article>
 
@@ -18,7 +25,14 @@
     <form class="panel__body stack" [formGroup]="facilityTypeForm" (ngSubmit)="createFacilityType()">
       <label class="field"><span>Name</span><input formControlName="name" /></label>
       <label class="field"><span>Code</span><input formControlName="code" placeholder="PHC" /></label>
-      <button class="primary-button" [disabled]="facilityTypeForm.invalid || saving()">Create facility type</button>
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="facilityTypeForm.invalid || saving()"
+        [attr.aria-busy]="savingTarget() === 'facilityType' ? 'true' : null"
+      >
+        {{ savingTarget() === 'facilityType' ? 'Creating...' : 'Create facility type' }}
+      </button>
     </form>
   </article>
 
@@ -27,7 +41,14 @@
     <form class="panel__body stack" [formGroup]="designationForm" (ngSubmit)="createDesignation()">
       <label class="field"><span>Name</span><input formControlName="name" /></label>
       <label class="field"><span>Description</span><input formControlName="description" /></label>
-      <button class="primary-button" [disabled]="designationForm.invalid || saving()">Create designation</button>
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="designationForm.invalid || saving()"
+        [attr.aria-busy]="savingTarget() === 'designation' ? 'true' : null"
+      >
+        {{ savingTarget() === 'designation' ? 'Creating...' : 'Create designation' }}
+      </button>
     </form>
   </article>
 </section>

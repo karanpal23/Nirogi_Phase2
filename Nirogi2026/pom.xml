@@ -30,6 +30,8 @@
 	</scm>
 	<properties>
 		<java.version>1.8</java.version>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -46,10 +48,32 @@
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
 
-	
+
 	<dependency>
 	    <groupId>org.springframework.boot</groupId>
 	    <artifactId>spring-boot-starter-data-jpa</artifactId>
+	</dependency>
+
+	<!-- Bean Validation (Hibernate Validator). Boot >=2.3 no longer pulls this
+	     transitively, so @Valid/@NotNull on DTOs were previously NOT enforced. -->
+	<dependency>
+	    <groupId>org.springframework.boot</groupId>
+	    <artifactId>spring-boot-starter-validation</artifactId>
+	</dependency>
+
+	<!-- Production-grade observability: health, metrics, info endpoints. -->
+	<dependency>
+	    <groupId>org.springframework.boot</groupId>
+	    <artifactId>spring-boot-starter-actuator</artifactId>
+	</dependency>
+
+	<!-- Versioned DB migrations. Present but DISABLED by default
+	     (spring.flyway.enabled=false) so it does not touch the existing schema
+	     until the team baselines deliberately. See application.properties and
+	     src/main/resources/db/migration for the adoption steps. -->
+	<dependency>
+	    <groupId>org.flywaydb</groupId>
+	    <artifactId>flyway-core</artifactId>
 	</dependency>
 
 		<dependency>
@@ -100,6 +124,82 @@
 
 	<build>
 		<plugins>
+
+			<!-- ══════════════════════════════════════════════════════════════
+			     STEP 1 — Build the Angular frontend (production mode).
+			     The plugin downloads its own Node/npm into target/ so the
+			     machine running the build does NOT need Node pre-installed.
+			     ══════════════════════════════════════════════════════════════ -->
+			<plugin>
+				<groupId>com.github.eirslett</groupId>
+				<artifactId>frontend-maven-plugin</artifactId>
+				<version>1.15.0</version>
+				<configuration>
+					<!-- Angular project lives next to the Spring Boot project -->
+					<workingDirectory>../Codex_nirogi_angular</workingDirectory>
+					<!-- Node/npm are downloaded here (never into your source tree) -->
+					<installDirectory>${project.build.directory}/frontend-tools</installDirectory>
+				</configuration>
+				<executions>
+					<!-- 1a. Download a self-contained Node + npm -->
+					<execution>
+						<id>install-node-and-npm</id>
+						<goals><goal>install-node-and-npm</goal></goals>
+						<phase>generate-resources</phase>
+						<configuration>
+							<nodeVersion>v22.12.0</nodeVersion>
+							<npmVersion>10.9.0</npmVersion>
+						</configuration>
+					</execution>
+					<!-- 1b. npm install (restores node_modules if missing) -->
+					<execution>
+						<id>npm-install</id>
+						<goals><goal>npm</goal></goals>
+						<phase>generate-resources</phase>
+						<configuration>
+							<arguments>install</arguments>
+						</configuration>
+					</execution>
+					<!-- 1c. Angular production build -->
+					<execution>
+						<id>npm-build</id>
+						<goals><goal>npm</goal></goals>
+						<phase>generate-resources</phase>
+						<configuration>
+							<arguments>run build</arguments>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<!-- ══════════════════════════════════════════════════════════════
+			     STEP 2 — Copy Angular output into the WAR's classpath static
+			     folder so Spring Boot's ResourceHttpRequestHandler serves it.
+			     Source : ../Codex_nirogi_angular/dist/nirogi-healthcare/browser/
+			     Target : target/classes/static/   (packaged as WEB-INF/classes/static/)
+			     ══════════════════════════════════════════════════════════════ -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-resources-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>copy-angular-build</id>
+						<phase>process-resources</phase>
+						<goals><goal>copy-resources</goal></goals>
+						<configuration>
+							<outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+							<overwrite>true</overwrite>
+							<resources>
+								<resource>
+									<directory>../Codex_nirogi_angular/dist/nirogi-healthcare/browser</directory>
+									<filtering>false</filtering>
+								</resource>
+							</resources>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
@@ -127,6 +227,7 @@
 								<path>
 									<groupId>org.projectlombok</groupId>
 									<artifactId>lombok</artifactId>
+									<version>${lombok.version}</version>
 								</path>
 							</annotationProcessorPaths>
 						</configuration>
@@ -142,6 +243,7 @@
 								<path>
 									<groupId>org.projectlombok</groupId>
 									<artifactId>lombok</artifactId>
+									<version>${lombok.version}</version>
 								</path>
 							</annotationProcessorPaths>
 						</configuration>

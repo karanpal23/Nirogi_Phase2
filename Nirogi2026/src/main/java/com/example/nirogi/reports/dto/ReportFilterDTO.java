@@ -17,6 +17,12 @@ public class ReportFilterDTO {
 
     private String category;
 
+    /** Optional ScreeningStatus filter, e.g. COMPLETED / PENDING_LAB / REFERRED. */
+    private String status;
+
+    /** Optional diagnosis code filter (matches screening_clinical_indicator.diagnosis_code). */
+    private String diagnosis;
+
     private LocalDate fromDate;
 
     private LocalDate toDate;

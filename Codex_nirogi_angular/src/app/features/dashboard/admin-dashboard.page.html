@@ -1,0 +1,645 @@
+<div class="admin-dash">
+
+  <!-- ── DEMO banner ─── -->
+  @if (isDemo()) {
+    <div class="demo-banner">
+      <span class="demo-badge">DEMO</span>
+      <span>Live data is unavailable, so <strong>demo</strong> data is shown. These numbers are not real.</span>
+    </div>
+  }
+
+  <!-- ── Dashboard header ─── -->
+  <div class="dash-header">
+    <div class="dash-header__top">
+      <div class="dash-header__live">
+        <span class="live-dot"></span>
+        <span class="live-label">LIVE OPERATIONS · {{ scopeLabel() }}</span>
+      </div>
+      <div class="dash-header__actions">
+        <div class="period-dropdown">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <select class="period-select" (change)="onPeriodDropdownChange($event)">
+            @for (p of periodOptions; track p.key) {
+              <option [value]="p.key" [selected]="selectedPeriod() === p.key">{{ p.label }}</option>
+            }
+          </select>
+        </div>
+        @if (selectedPeriod() === 'custom') {
+          <div class="date-filter-inline">
+            <input type="date" class="date-input" [value]="dateFrom()" (change)="onDateFromChange($event)" />
+            <span class="date-sep">&ndash;</span>
+            <input type="date" class="date-input" [value]="dateTo()" (change)="onDateToChange($event)" />
+            <button type="button" class="filter-apply-btn" (click)="applyDateFilter()">Apply</button>
+          </div>
+        }
+        <span class="header-updated">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          Updated {{ lastUpdatedTime() }}
+        </span>
+        <button type="button" class="auto-toggle" [class.auto-toggle--on]="autoRefresh()" (click)="toggleAutoRefresh()">
+          <span class="auto-toggle__track">
+            <span class="auto-toggle__thumb"></span>
+          </span>
+          <span class="auto-toggle__label">Auto</span>
+          @if (autoRefresh()) {
+            <span class="auto-toggle__countdown">{{ autoCountdownDisplay() }}</span>
+          }
+        </button>
+        <div class="export-wrapper">
+          <button type="button" class="export-btn" (click)="toggleExportMenu()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Export
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          @if (exportMenuOpen()) {
+            <div class="export-dropdown">
+              <button type="button" class="export-dropdown__item" (click)="exportCsv()">Export as CSV</button>
+              <button type="button" class="export-dropdown__item" (click)="exportPdf()">Export as PDF</button>
+            </div>
+          }
+        </div>
+        <button type="button" class="refresh-btn" (click)="refresh()" [disabled]="refreshing()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [class.spin-icon]="refreshing()">
+            <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+    <h1 class="dash-header__title">Healthcare screening dashboard</h1>
+    <p class="dash-header__subtitle">A fast-scan summary of your access scope · <strong>{{ selectedPeriodLabel() }}</strong></p>
+  </div>
+
+  @if (summary(); as data) {
+
+    <!-- ── Haryana District Map (with top districts in right panel) ─── -->
+    <section class="map-section anim-fadeUp" style="animation-delay:.05s">
+      <div class="map-card">
+        <div class="map-header">
+          <div class="map-title-row">
+            <span class="map-title-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/>
+              </svg>
+            </span>
+            <div class="map-title-text">
+              <h2>Haryana district map</h2>
+              <p>All 23 districts on their real boundaries. Click a district to filter the whole dashboard.</p>
+            </div>
+          </div>
+          <div class="map-tabs">
+            @for (tab of mapTabs; track tab.key) {
+              <button type="button" class="map-tab" [class.map-tab--active]="selectedMapTab() === tab.key" (click)="setMapTab(tab.key)">
+                <span class="map-tab-icon">
+                  @switch (tab.key) {
+                    @case ('screenings') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>
+                    }
+                    @case ('coverage') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    }
+                    @case ('completed') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    }
+                    @case ('pendingLab') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    }
+                    @case ('referrals') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    }
+                    @case ('beneficiaries') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    }
+                  }
+                </span>
+                {{ tab.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="map-content">
+          <div class="map-svg-wrap">
+            <svg [attr.viewBox]="mapViewBox" xmlns="http://www.w3.org/2000/svg" class="haryana-map">
+              <g class="districts">
+                @for (d of mapDistricts; track d.name) {
+                  <path
+                    [attr.d]="d.d"
+                    [attr.fill]="districtColor(d.name)"
+                    stroke="#fff"
+                    stroke-width="2"
+                    class="district-path"
+                    [class.district-active]="selectedDistrict() === d.name"
+                    (click)="selectDistrict(d.name)"
+                    role="button"
+                    [attr.aria-label]="d.name + ': ' + districtValue(d.name)"
+                  />
+                }
+              </g>
+              <g class="labels" pointer-events="none">
+                @for (label of mapLabels; track label.content) {
+                  <g [attr.transform]="'translate(' + label.x + ',' + label.y + ')'">
+                    <text y="-3" text-anchor="middle" class="map-label-name">{{ label.content }}</text>
+                    <text y="12" text-anchor="middle" class="map-label-value">{{ districtValue(label.content) | number:'1.0-0' }}</text>
+                  </g>
+                }
+              </g>
+            </svg>
+
+            <div class="map-legend map-legend--colors">
+              <span class="map-legend-label">{{ mapLegendTitle() }}</span>
+              <p class="map-legend-hint">Each colour is one district. Hover to see the screenings count, click for full stats.</p>
+            </div>
+          </div>
+
+          <!-- Right panel: state overview + district detail + top districts -->
+          <div class="map-right-panel">
+            @if (!districtDetail()) {
+              <div class="state-overview-card">
+                <div class="state-overview-head">
+                  <span class="state-flag">HR</span>
+                  <div>
+                    <strong class="state-overview-name">Haryana</strong>
+                    <small class="state-overview-sub">State overview &middot; {{ allDistricts().length }} districts</small>
+                  </div>
+                </div>
+                <div class="state-overview-grid">
+                  <div class="state-overview-stat">
+                    <span class="state-overview-stat-label">SCREENINGS</span>
+                    <strong>{{ totalScreenings() }}</strong>
+                  </div>
+                  <div class="state-overview-stat">
+                    <span class="state-overview-stat-label">COMPLETED</span>
+                    <strong>{{ completedReports() }}</strong>
+                  </div>
+                  <div class="state-overview-stat state-overview-stat--accent">
+                    <span class="state-overview-stat-label">PENDING LAB</span>
+                    <strong>{{ pendingLab() }}</strong>
+                  </div>
+                  <div class="state-overview-stat state-overview-stat--warn">
+                    <span class="state-overview-stat-label">REFERRALS</span>
+                    <strong>{{ referrals() }}</strong>
+                  </div>
+                  <div class="state-overview-stat">
+                    <span class="state-overview-stat-label">BENEFICIARY (TARGET POPULATION)</span>
+                    <strong>{{ totalBeneficiaries() }}</strong>
+                  </div>
+                  <div class="state-overview-stat">
+                    <span class="state-overview-stat-label">COVERAGE</span>
+                    <strong>{{ completedPct() }}%</strong>
+                  </div>
+                </div>
+                <div class="detail-lab-bar">
+                  <span class="detail-stat-label">LAB COMPLETION</span>
+                  <div class="detail-progress">
+                    <div class="detail-progress-fill" [style.width.%]="completedPct()"></div>
+                  </div>
+                  <span class="detail-progress-pct">{{ completedPct() }}%</span>
+                </div>
+                <p class="state-overview-hint">Select a district on the map to see its details</p>
+              </div>
+            }
+
+            @if (districtDetail(); as detail) {
+              <div class="district-detail-card anim-slideIn">
+                <div class="detail-head">
+                  <div>
+                    <span class="detail-rank">#{{ detail.rank }}</span>
+                    <strong class="detail-name">{{ detail.name }}</strong>
+                  </div>
+                  <button type="button" class="detail-close" (click)="closeDistrictDetail()" aria-label="Close">&times;</button>
+                </div>
+                <p class="detail-sub">Rank {{ detail.rank }} of {{ detail.totalDistricts }} by screenings</p>
+                <div class="detail-grid">
+                  <div class="detail-stat">
+                    <span class="detail-stat-label">Screenings</span>
+                    <strong>{{ detail.screenings | number:'1.0-0' }}</strong>
+                  </div>
+                  <div class="detail-stat">
+                    <span class="detail-stat-label">Completed</span>
+                    <strong>{{ detail.completed | number:'1.0-0' }}</strong>
+                  </div>
+                  <div class="detail-stat detail-stat--accent">
+                    <span class="detail-stat-label">Pending lab</span>
+                    <strong>{{ detail.pendingLab | number:'1.0-0' }}</strong>
+                  </div>
+                  <div class="detail-stat detail-stat--warn">
+                    <span class="detail-stat-label">Referrals</span>
+                    <strong>{{ detail.referred | number:'1.0-0' }}</strong>
+                  </div>
+                  <div class="detail-stat">
+                    <span class="detail-stat-label">Beneficiaries</span>
+                    <strong>{{ detail.beneficiaries | number:'1.0-0' }}</strong>
+                  </div>
+                  <div class="detail-stat">
+                    <span class="detail-stat-label">Coverage</span>
+                    <strong>{{ detail.coverage }}%</strong>
+                  </div>
+                </div>
+                <div class="detail-lab-bar">
+                  <span class="detail-stat-label">Lab completion</span>
+                  <div class="detail-progress">
+                    <div class="detail-progress-fill" [style.width.%]="detail.labCompletion"></div>
+                  </div>
+                  <span class="detail-progress-pct">{{ detail.labCompletion }}%</span>
+                </div>
+              </div>
+            }
+
+            <!-- Top districts always visible -->
+            <div class="map-top-districts">
+              <h3 class="top-districts-title">TOP DISTRICTS &middot; SCREENINGS</h3>
+              <div class="ranking-list">
+                @for (district of topDistricts(); track district.district) {
+                  <div class="rank-row" (click)="selectDistrict(district.district)">
+                    <span class="rank-num" [class.rank-gold]="district.rank === 1" [class.rank-silver]="district.rank === 2" [class.rank-bronze]="district.rank === 3">{{ district.rank }}</span>
+                    <span class="rank-name">{{ district.district }}</span>
+                    <div class="rank-bar-wrap">
+                      <div class="rank-bar" [style.width.%]="district.pct"></div>
+                    </div>
+                    <span class="rank-count">{{ district.count | number: '1.0-0' }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Screening metric cards (new / revisit / families) ─── -->
+    <section class="screening-metrics anim-fadeUp" style="animation-delay:.08s">
+      <article class="sm-card">
+        <div class="sm-icon sm-icon--teal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/>
+          </svg>
+        </div>
+        <div class="sm-body">
+          <div class="sm-title-row">
+            <strong class="sm-title">New screenings</strong>
+            <span class="sm-pct-badge">{{ newScreenings().pct }}%</span>
+          </div>
+          <small class="sm-desc">First visit &middot; target is all beneficiaries</small>
+          <strong class="sm-value">{{ newScreenings().count | number:'1.0-0' }}</strong>
+          <small class="sm-target">of {{ newScreenings().target | number:'1.0-0' }} target</small>
+          <div class="sm-progress">
+            <div class="sm-progress-fill sm-progress--teal" [style.width.%]="newScreenings().pct"></div>
+          </div>
+          <small class="sm-remaining">{{ (newScreenings().target - newScreenings().count) | number:'1.0-0' }} to reach the target</small>
+        </div>
+      </article>
+
+      <article class="sm-card">
+        <div class="sm-icon sm-icon--coral">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+        </div>
+        <div class="sm-body">
+          <div class="sm-title-row">
+            <strong class="sm-title">Revisit screenings</strong>
+          </div>
+          <small class="sm-desc">Repeat visits &middot; against the revisit target</small>
+          <strong class="sm-value">{{ revisitScreenings() | number:'1.0-0' }}</strong>
+          <small class="sm-target">Target not set yet</small>
+        </div>
+      </article>
+
+      <article class="sm-card">
+        <div class="sm-icon sm-icon--blue">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        <div class="sm-body">
+          <div class="sm-title-row">
+            <strong class="sm-title">Families covered</strong>
+          </div>
+          <small class="sm-desc">Families screened &middot; of all PPP families</small>
+          <strong class="sm-value">&mdash;</strong>
+          <small class="sm-target">of {{ familiesCovered().total | number:'1.0-0' }} target</small>
+          <small class="sm-remaining">Count not reported yet</small>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Screening Trend (full width) ─── -->
+    <section class="trend-standalone anim-fadeUp" style="animation-delay:.2s">
+      <article class="chart-card">
+        <div class="chart-head">
+          <h3>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            Screening trend
+          </h3>
+          <span>Daily screenings &middot; last 7 days</span>
+          <select class="trend-select" (change)="trendPeriod.set($any($event.target).value === 'weekly' ? 'weekly' : 'daily')">
+            <option value="weekly" [selected]="trendPeriod() === 'weekly'">Weekly</option>
+            <option value="daily" [selected]="trendPeriod() === 'daily'">Daily</option>
+          </select>
+        </div>
+        <div class="trend-body">
+          <div class="trend-value-row">
+            <strong class="trend-big">{{ trendTotal() | number:'1.0-0' }}</strong>
+            <span class="trend-change trend-change--up">{{ trendChange() }}</span>
+          </div>
+          <svg viewBox="0 0 400 100" class="trend-chart" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#148a7d" stop-opacity="0.3"/>
+                <stop offset="100%" stop-color="#148a7d" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <path [attr.d]="trendSvgPath().area" fill="url(#trendFill)"/>
+            <path [attr.d]="trendSvgPath().line" fill="none" stroke="#148a7d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+          <div class="trend-dates">
+            @for (d of trendDates(); track d) {
+              <span>{{ d }}</span>
+            }
+          </div>
+          <p class="trend-prev">vs previous period: 31,711 screenings</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Scheme-wise + Category-wise by Scheme ─── -->
+    <section class="charts-grid anim-fadeUp" style="animation-delay:.25s">
+      <article class="chart-card scheme-card">
+        <div class="chart-head">
+          <h3>
+            <span class="scheme-head-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20"/>
+              </svg>
+            </span>
+            Scheme-wise screenings
+          </h3>
+          <span>By family income band, and senior citizens 70+ irrespective of income</span>
+        </div>
+        <div class="scheme-layout">
+          <div class="scheme-donut-wrap">
+            <svg viewBox="0 0 100 100" class="scheme-donut-svg">
+              @for (ring of schemeConcentricRings(); track ring.color) {
+                <circle cx="50" cy="50" [attr.r]="ring.r" fill="none" stroke="#edf2f7" [attr.stroke-width]="8"/>
+                <circle cx="50" cy="50" [attr.r]="ring.r" fill="none" [attr.stroke]="ring.color" [attr.stroke-width]="8"
+                  stroke-linecap="round"
+                  [attr.stroke-dasharray]="ring.dash + ' ' + (ring.circumference - ring.dash)"
+                  transform="rotate(-90 50 50)"
+                  class="scheme-ring-arc"/>
+              }
+            </svg>
+            <div class="scheme-donut-center">
+              <strong>{{ schemeTotal() | number:'1.0-0' }}</strong>
+              <span>under scheme</span>
+            </div>
+          </div>
+          <div class="scheme-bands">
+            @for (scheme of schemeData(); track scheme.label) {
+              <div class="scheme-band-card" [style.border-left-color]="scheme.color">
+                <span class="scheme-band-icon" [style.border-color]="scheme.color" [style.color]="scheme.color">
+                  @switch (scheme.icon) {
+                    @case ('family') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    }
+                    @case ('savings') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                    }
+                    @case ('elderly') {
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10l5 3 5-3z"/><path d="m18 12 1.5 3"/><path d="M15 15.5a3.5 3.5 0 0 0 5 0"/></svg>
+                    }
+                  }
+                </span>
+                <div class="scheme-band-info">
+                  <strong class="scheme-band-label">{{ scheme.label }}</strong>
+                  <small class="scheme-band-desc">{{ scheme.desc }}</small>
+                </div>
+                <div class="scheme-band-values">
+                  <strong class="scheme-band-num">{{ scheme.value | number:'1.0-0' }}</strong>
+                  <small class="scheme-band-pct" [style.color]="scheme.color">{{ scheme.pct }}%</small>
+                </div>
+              </div>
+            }
+            <div class="scheme-footnotes">
+              @for (fn of schemeFootnotes(); track fn.label) {
+                <span>{{ fn.label }}: <strong>{{ fn.value | number:'1.0-0' }}</strong></span>
+              }
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="chart-card cat-scheme-card">
+        <div class="chart-head cat-scheme-head">
+          <h3 class="cat-scheme-title">CATEGORY-WISE BY SCHEME</h3>
+          <div class="cat-legend">
+            @for (lbl of incomeLabels; track lbl; let idx = $index) {
+              <span><i [style.background]="incomeColors[idx]"></i>{{ lbl }}</span>
+            }
+          </div>
+        </div>
+        <div class="cat-rows">
+          @for (row of categoryByIncomeRows(); track row.key) {
+            <div class="cat-row">
+              <div class="cat-row__meta">
+                <span class="cat-row__name">{{ row.key }}</span>
+                <small class="cat-row__age">{{ row.label }}</small>
+              </div>
+              <div class="cat-row__bar cat-row__bar--stacked">
+                @for (seg of row.segments; track seg.color) {
+                  @if (seg.value > 0) {
+                    <span [style.width.%]="(seg.value / row.total) * 100" [style.background]="seg.color"></span>
+                  }
+                }
+              </div>
+              <span class="cat-row__total">{{ row.total | number:'1.0-0' }}</span>
+            </div>
+          }
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Regional & Clinical Breakdown divider ─── -->
+    <div class="section-divider anim-fadeUp" style="animation-delay:.3s">
+      <h2 class="section-divider-title">REGIONAL &amp; CLINICAL BREAKDOWN</h2>
+    </div>
+
+    <!-- ── Pending lab tests + District-wise (side by side) ─── -->
+    <section class="charts-grid anim-fadeUp" style="animation-delay:.32s">
+      <article class="chart-card">
+        <div class="chart-head">
+          <h3>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/>
+              <path d="M8.5 2h7"/><path d="M7 16h10"/>
+            </svg>
+            Pending lab tests
+          </h3>
+          <span>{{ pendingLabDistrictFilter() === 'all' ? 'All districts' : pendingLabDistrictFilter() }} &middot; {{ pendingLabTotal() | number:'1.0-0' }} pending</span>
+          <select class="trend-select" (change)="setPendingLabDistrict($event)">
+            <option value="all" [selected]="pendingLabDistrictFilter() === 'all'">All districts</option>
+            @for (d of pendingLabDistrictOptions(); track d) {
+              <option [value]="d" [selected]="pendingLabDistrictFilter() === d">{{ d }}</option>
+            }
+          </select>
+        </div>
+        <div class="pending-lab-body">
+          @if (pendingLabRows().length === 0) {
+            <p class="empty-state-text">No pending lab tests.</p>
+          } @else {
+            <div class="full-ranking-list">
+              @for (row of visiblePendingLabRows(); track row.district; let i = $index) {
+                <div class="rank-row rank-row--full" (click)="selectDistrict(row.district)">
+                  <span class="rank-num" [class.rank-gold]="i === 0" [class.rank-silver]="i === 1" [class.rank-bronze]="i === 2">{{ i + 1 }}</span>
+                  <span class="rank-name">{{ row.district }}</span>
+                  <div class="rank-bar-wrap">
+                    <div class="rank-bar rank-bar--pending" [style.width.%]="(row.count / pendingLabMax()) * 100"></div>
+                  </div>
+                  <span class="rank-count">{{ row.count | number:'1.0-0' }}</span>
+                </div>
+              }
+            </div>
+            @if (pendingLabRows().length > 10) {
+              <div class="view-more-wrap">
+                <button type="button" class="view-more-btn" (click)="toggleShowAllPendingLab()">
+                  {{ showAllPendingLab() ? 'Show less' : 'View more' }}
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    @if (showAllPendingLab()) {
+                      <polyline points="18 15 12 9 6 15"/>
+                    } @else {
+                      <polyline points="6 9 12 15 18 9"/>
+                    }
+                  </svg>
+                </button>
+              </div>
+            }
+          }
+        </div>
+      </article>
+
+      <article class="chart-card">
+        <div class="chart-head">
+          <h3>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/>
+            </svg>
+            District-wise screenings
+          </h3>
+          <span>Top districts by screening entries</span>
+        </div>
+        <div class="full-ranking-list">
+          @for (district of visibleDistricts(); track district.district) {
+            <div class="rank-row rank-row--full" (click)="selectDistrict(district.district)">
+              <span class="rank-num" [class.rank-gold]="district.rank === 1" [class.rank-silver]="district.rank === 2" [class.rank-bronze]="district.rank === 3">{{ district.rank }}</span>
+              <span class="rank-name">{{ district.district }}</span>
+              <div class="rank-bar-wrap">
+                <div class="rank-bar rank-bar--amber" [style.width.%]="district.pct"></div>
+              </div>
+              <span class="rank-count">{{ district.count | number:'1.0-0' }}</span>
+            </div>
+          }
+        </div>
+        @if (allDistricts().length > 10) {
+          <div class="view-more-wrap">
+            <button type="button" class="view-more-btn" (click)="toggleShowAllDistricts()">
+              {{ showAllDistricts() ? 'Show less' : 'View more' }}
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                @if (showAllDistricts()) {
+                  <polyline points="18 15 12 9 6 15"/>
+                } @else {
+                  <polyline points="6 9 12 15 18 9"/>
+                }
+              </svg>
+            </button>
+          </div>
+        }
+      </article>
+    </section>
+
+    <!-- ── Disease Statistics + Gender-wise (side by side) ─── -->
+    <section class="charts-grid anim-fadeUp" style="animation-delay:.35s">
+      <article class="chart-card">
+        <div class="chart-head">
+          <h3>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            Disease statistics
+          </h3>
+          <span>Diagnosis counts from screening data</span>
+        </div>
+        <div class="disease-list">
+          @for (disease of diseaseRows(); track disease.diagnosis) {
+            <div class="rank-row">
+              <span class="rank-num">{{ disease.rank }}</span>
+              <span class="rank-name">{{ disease.diagnosis }}</span>
+              <div class="rank-bar-wrap">
+                <div class="rank-bar" [style.width.%]="disease.pct" [style.background]="disease.color"></div>
+              </div>
+              <span class="rank-count">{{ disease.count | number:'1.0-0' }}</span>
+            </div>
+          }
+        </div>
+      </article>
+
+      <article class="chart-card">
+        <div class="chart-head">
+          <h3>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            </svg>
+            Gender-wise screenings
+          </h3>
+          <span>Share of screened beneficiaries</span>
+        </div>
+        <div class="gender-layout">
+          <div class="svg-ring-wrap svg-ring-wrap--lg">
+            <svg viewBox="0 0 100 100" class="svg-ring">
+              <circle cx="50" cy="50" r="45" fill="none" stroke="#e5e7eb" stroke-width="10"/>
+              @for (seg of genderRing(); track seg.color) {
+                <circle cx="50" cy="50" r="45" fill="none" [attr.stroke]="seg.color" stroke-width="10"
+                  stroke-linecap="butt" class="svg-ring__seg"
+                  [attr.stroke-dasharray]="seg.dash + ' ' + (ringCircumference - seg.dash)"
+                  [attr.stroke-dashoffset]="seg.offset"
+                  transform="rotate(-90 50 50)"/>
+              }
+            </svg>
+            <div class="svg-ring__center">
+              <strong>{{ genderTotal() | number:'1.0-0' }}</strong>
+              <span>screened</span>
+            </div>
+          </div>
+          <div class="gender-legend">
+            @for (g of genderData(); track g.label) {
+              <div class="gender-row">
+                <i [style.background]="g.color"></i>
+                <span class="gender-label">{{ g.label }}</span>
+                <strong>{{ g.count | number:'1.0-0' }}</strong>
+                <small>{{ genderTotal() > 0 ? ((g.count / genderTotal()) * 100 | number:'1.0-0') : '0' }}%</small>
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+    </section>
+
+  } @else {
+    <div class="loading-state">
+      <div class="loading-spinner"></div>
+      <p>Loading dashboard data...</p>
+    </div>
+  }
+</div>

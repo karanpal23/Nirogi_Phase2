@@ -2,30 +2,33 @@ import {
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
+  computed,
   inject,
   signal,
   Type,
   ViewChild,
   ViewContainerRef,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, finalize, map, of, startWith, switchMap } from 'rxjs';
 
 import {
   CategoryFormPayload,
-  COMMON_LAB_TESTS,
   ScreeningCategory,
-  ScreeningResponse,
 } from '../../core/models/nirogi.models';
+import { AuthService } from '../../core/auth/auth.service';
+import { BeneficiarySearchStateService } from '../../core/services/beneficiary-search-state.service';
 import { LabWorkflowService } from '../../core/services/lab-workflow.service';
 import { MasterDataService } from '../../core/services/master-data.service';
 import { ScreeningService } from '../../core/services/screening.service';
-import { ageDisplayFromDateOfBirth, categoryFromDateOfBirth } from '../../core/utils/screening-category';
-import { LifecycleTrackerComponent } from '../../shared/ui/lifecycle-tracker.component';
-import { PageHeaderComponent } from '../../shared/ui/page-header.component';
-import { StatusChipComponent } from '../../shared/ui/status-chip.component';
+import {
+  ageDisplayFromDateOfBirth,
+  calculateAgeInMonths,
+  categoryFromDateOfBirth,
+} from '../../core/utils/screening-category';
 import { CategoryFormComponent } from './category-forms/category-form.contract';
 
 const CATEGORY_LOADERS: Record<ScreeningCategory, () => Promise<Type<CategoryFormComponent>>> = {
@@ -40,7 +43,7 @@ const CATEGORY_LOADERS: Record<ScreeningCategory, () => Promise<Type<CategoryFor
 @Component({
   selector: 'app-screening-workflow-page',
   standalone: true,
-  imports: [ReactiveFormsModule, PageHeaderComponent, StatusChipComponent, LifecycleTrackerComponent],
+  imports: [DatePipe],
   templateUrl: './screening-workflow.page.html',
   styleUrl: './screening-workflow.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,32 +51,46 @@ const CATEGORY_LOADERS: Record<ScreeningCategory, () => Promise<Type<CategoryFor
 export class ScreeningWorkflowPage {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly masterDataService = inject(MasterDataService);
   private readonly screeningService = inject(ScreeningService);
   private readonly labService = inject(LabWorkflowService);
+  private readonly searchState = inject(BeneficiarySearchStateService);
   private host?: ViewContainerRef;
   private componentRef?: ComponentRef<CategoryFormComponent>;
   private payloadSubscription?: { unsubscribe(): void };
+  private labTestsSubscription?: { unsubscribe(): void };
 
-  readonly labTests = COMMON_LAB_TESTS;
-  readonly saving = signal(false);
-  readonly sectionSaving = signal(false);
-  readonly errorMessage = signal('');
-  readonly response = signal<ScreeningResponse | null>(null);
-  readonly selectedTests = signal<Set<string>>(new Set());
-  readonly categoryPayload = signal<CategoryFormPayload | null>(null);
-  readonly beneficiaryName = this.route.snapshot.queryParamMap.get('beneficiaryName') ?? 'Selected beneficiary';
+  // ── Beneficiary fields from route ────────────────────────────────────────
+  readonly memberId = this.route.snapshot.queryParamMap.get('memberId') ?? '';
+  readonly pppId = this.route.snapshot.queryParamMap.get('pppId') ?? '';
+  readonly beneficiaryName = this.route.snapshot.queryParamMap.get('beneficiaryName') ?? '';
   readonly dateOfBirth = this.route.snapshot.queryParamMap.get('dateOfBirth') ?? '';
+  readonly gender = this.route.snapshot.queryParamMap.get('gender') ?? '';
+  readonly mobileNo = this.route.snapshot.queryParamMap.get('mobileNo') ?? '';
+  readonly address = this.route.snapshot.queryParamMap.get('address') ?? '';
+  readonly beneficiaryDistrict = this.route.snapshot.queryParamMap.get('district') ?? '';
+
   readonly selectedCategory: ScreeningCategory = this.dateOfBirth
     ? categoryFromDateOfBirth(this.dateOfBirth)
     : ((this.route.snapshot.queryParamMap.get('category') as ScreeningCategory | null) ?? 'CAT1');
-  readonly ageLabel = this.dateOfBirth ? ageDisplayFromDateOfBirth(this.dateOfBirth) : 'Not available';
+  readonly ageLabel = this.dateOfBirth ? ageDisplayFromDateOfBirth(this.dateOfBirth) : '';
 
+  // ── Auth user ────────────────────────────────────────────────────────────
+  readonly doctorName = computed(() => {
+    const u = this.auth.currentUser();
+    return u ? `${u.firstName} ${u.lastName}`.trim() || u.username : '';
+  });
+
+  private readonly authDistrictId = this.auth.currentUser()?.districtId ?? null;
+  private readonly authFacilityId = this.auth.currentUser()?.facilityId ?? null;
+
+
+  // ── Reactive form ────────────────────────────────────────────────────────
   readonly form = this.fb.group({
-    memberId: [this.route.snapshot.queryParamMap.get('memberId') ?? '', Validators.required],
-    category: [this.selectedCategory, Validators.required],
-    districtId: this.fb.control<number | null>(null, Validators.required),
-    facilityId: this.fb.control<number | null>(null, Validators.required),
+    districtId: this.fb.control<number | null>(this.authDistrictId, Validators.required),
+    facilityId: this.fb.control<number | null>(this.authFacilityId, Validators.required),
   });
 
   readonly masterData = toSignal(this.masterDataService.getAll().pipe(catchError(() => of(null))), {
@@ -83,112 +100,152 @@ export class ScreeningWorkflowPage {
   readonly facilities = toSignal(
     this.form.controls.districtId.valueChanges.pipe(
       startWith(this.form.controls.districtId.value),
-      switchMap((districtId) => (districtId ? this.masterDataService.facilitiesByDistrict(districtId) : of([]))),
+      switchMap((districtId) =>
+        districtId ? this.masterDataService.facilitiesByDistrict(districtId) : of([]),
+      ),
       catchError(() => of([])),
     ),
     { initialValue: [] },
   );
 
+  readonly districtName = computed(() => {
+    const id = this.form.controls.districtId.value;
+    return this.masterData()?.districts.find((d) => d.id === id)?.name ?? '';
+  });
+
+  readonly facilityName = computed(() => {
+    const id = this.form.controls.facilityId.value;
+    return this.facilities().find((f) => f.id === id)?.name ?? '';
+  });
+
+  // ── UI state ─────────────────────────────────────────────────────────────
+  readonly saving = signal(false);
+  readonly errorMessage = signal('');
+  readonly successReferenceId = signal('');
+  readonly selectedTests = signal<Set<string>>(new Set());
+  readonly detailsOpen = signal(true);
+  readonly categoryPayload = signal<CategoryFormPayload | null>(null);
+  readonly showBeneficiaryGuard = signal(!this.memberId);
+  readonly today = new Date();
+  private sectionOpenedSubscription?: { unsubscribe(): void };
+
   @ViewChild('categoryHost', { read: ViewContainerRef })
   set categoryHost(host: ViewContainerRef) {
     this.host = host;
-    this.loadCategory(this.form.controls.category.value);
+    this.loadCategory(this.selectedCategory);
   }
 
-  constructor() {
-    this.form.controls.category.valueChanges.pipe(takeUntilDestroyed()).subscribe((category) => {
-      this.response.set(null);
-      this.loadCategory(category);
-    });
+  constructor() {}
+
+  // ── Actions ──────────────────────────────────────────────────────────────
+
+  toggleDetails(): void {
+    const willOpen = !this.detailsOpen();
+    this.detailsOpen.set(willOpen);
+    if (willOpen) this.componentRef?.instance.closeAllSections();
   }
 
-  toggleTest(test: string): void {
-    this.selectedTests.update((current) => {
-      const next = new Set(current);
-      next.has(test) ? next.delete(test) : next.add(test);
-      return next;
-    });
+  goToBeneficiaries(): void {
+    this.router.navigate(['/beneficiaries']);
   }
 
-  createScreening(): void {
-    if (this.form.invalid) {
+  dismissGuard(): void {
+    this.showBeneficiaryGuard.set(false);
+  }
+
+  closeSuccessPopup(): void {
+    this.successReferenceId.set('');
+  }
+
+  printForm(): void {
+    this.componentRef?.instance.openAllSections();
+    setTimeout(() => window.print(), 200);
+  }
+
+  saveAll(): void {
+    const categoryValid = this.componentRef?.instance.isValid() ?? true;
+    if (this.form.invalid || !categoryValid) {
       this.form.markAllAsTouched();
+      this.componentRef?.instance.markTouched();
       return;
     }
 
-    const value = this.form.getRawValue();
-    if (!value.districtId || !value.facilityId) {
-      return;
-    }
+    const { districtId, facilityId } = this.form.getRawValue();
+    const payload = this.categoryPayload();
 
+    if (!districtId || !facilityId || !payload) return;
+
+    const tests = [...this.selectedTests()];
     this.errorMessage.set('');
     this.saving.set(true);
 
     this.screeningService
-      .create({
-        memberId: value.memberId,
-        category: value.category,
-        districtId: value.districtId,
-        facilityId: value.facilityId,
-        labRequired: this.selectedTests().size > 0,
+      .createWithData({
+        memberId: this.memberId,
+        category: this.selectedCategory,
+        districtId,
+        facilityId,
+        labRequired: tests.length > 0,
+        labTests: tests,
+        historySection: JSON.stringify(payload.historySection),
+        generalExamSection: JSON.stringify(payload.generalExamSection),
+        systemicSection: JSON.stringify(payload.systemicSection),
+        mandatorySection: JSON.stringify(payload.mandatorySection),
+        diagnosisSection: JSON.stringify(payload.diagnosisSection),
+        prescriptionSection: JSON.stringify(payload.prescriptionSection),
       })
       .pipe(
         switchMap((created) =>
-          this.selectedTests().size
+          tests.length
             ? this.labService
-                .createOrder({ referenceId: created.referenceId, tests: [...this.selectedTests()] })
+                .createOrder({ referenceId: created.referenceId, tests })
                 .pipe(map(() => created))
             : of(created),
         ),
         finalize(() => this.saving.set(false)),
       )
       .subscribe({
-        next: (created) => this.response.set(created),
-        error: (error) => this.errorMessage.set(error.error?.message ?? 'Unable to create screening record.'),
-      });
-  }
-
-  saveClinicalSections(): void {
-    const created = this.response();
-    const payload = this.categoryPayload();
-
-    if (!created || !payload) {
-      return;
-    }
-
-    this.sectionSaving.set(true);
-    this.errorMessage.set('');
-
-    this.screeningService
-      .saveData(created.referenceId, payload)
-      .pipe(finalize(() => this.sectionSaving.set(false)))
-      .subscribe({
-        next: () =>
-          this.response.update((value) =>
-            value ? { ...value, status: value.status === 'PENDING' ? 'PENDING_LAB' : value.status } : value,
-          ),
-        error: (error) => this.errorMessage.set(error.error?.message ?? 'Unable to save clinical sections.'),
+        next: (created) => {
+          this.successReferenceId.set(created.referenceId);
+          this.searchState.markAsScreened(this.memberId);
+        },
+        error: (err) =>
+          this.errorMessage.set(err.error?.message ?? 'Unable to save screening record. Please try again.'),
       });
   }
 
   private async loadCategory(category: ScreeningCategory): Promise<void> {
-    if (!this.host) {
-      return;
-    }
+    if (!this.host) return;
 
     const componentType = await CATEGORY_LOADERS[category]();
-    if (this.form.controls.category.value !== category) {
-      return;
-    }
+    if (this.selectedCategory !== category) return;
 
     this.payloadSubscription?.unsubscribe();
+    this.labTestsSubscription?.unsubscribe();
+    this.sectionOpenedSubscription?.unsubscribe();
     this.componentRef?.destroy();
     this.host.clear();
 
     this.componentRef = this.host.createComponent(componentType);
+
+    // CAT2 shows only the age-relevant milestone bracket; other categories ignore this.
+    const withAge = this.componentRef.instance as CategoryFormComponent & {
+      setAgeInMonths?(months: number | null): void;
+    };
+    withAge.setAgeInMonths?.(this.dateOfBirth ? calculateAgeInMonths(this.dateOfBirth) : null);
+
     this.categoryPayload.set(this.componentRef.instance.snapshot());
-    this.payloadSubscription = this.componentRef.instance.payloadChange.subscribe((payload) =>
-      this.categoryPayload.set(payload),
+
+    this.payloadSubscription = this.componentRef.instance.payloadChange.subscribe((p) =>
+      this.categoryPayload.set(p),
+    );
+
+    this.labTestsSubscription = this.componentRef.instance.labTestsChange.subscribe((tests) =>
+      this.selectedTests.set(new Set(tests)),
+    );
+
+    this.sectionOpenedSubscription = this.componentRef.instance.sectionOpened.subscribe(() =>
+      this.detailsOpen.set(false),
     );
   }
 }

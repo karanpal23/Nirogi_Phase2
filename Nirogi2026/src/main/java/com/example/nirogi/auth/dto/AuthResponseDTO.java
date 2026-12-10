@@ -20,4 +20,10 @@ public class AuthResponseDTO {
     private Long districtId;
 
     private Long facilityId;
+
+    /** Resolved from the district master table; null when districtId is null/unknown. */
+    private String districtName;
+
+    /** Resolved from the facility master table; null when facilityId is null/unknown. */
+    private String facilityName;
 }

@@ -1,72 +1,378 @@
-<app-page-header
-  eyebrow="Live operations"
-  title="Healthcare screening dashboard"
-  subtitle="Aggregated district and facility indicators designed for fast scans without loading beneficiary-level records."
-/>
+<app-page-header [eyebrow]="eyebrow()" title="Healthcare screening dashboard" subtitle="A fast-scan summary of your access scope.">
+  <div class="header-actions">
+    @if (lastUpdatedLabel()) {
+      <span class="updated-at">Updated {{ lastUpdatedLabel() }}</span>
+    }
+    <button type="button" class="ghost-button" [attr.aria-busy]="refreshing() ? 'true' : null" (click)="refresh()">
+      {{ refreshing() ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+</app-page-header>
 
 @if (summary(); as data) {
-  <section class="metrics">
-    <app-metric-card label="Total screenings" [value]="data.totalScreenings" helper="Aggregated API only" icon="TS" />
-    <app-metric-card label="Pending lab reports" [value]="data.pendingLabReports" helper="Includes overdue queue" icon="PL" />
-    <app-metric-card label="Completed reports" [value]="data.completedReports" helper="Final lifecycle status" icon="CR" />
-    <app-metric-card label="Program referrals" [value]="data.referrals" helper="National Health Program links" icon="RF" />
+  <div class="top-row">
+    <section class="hero-banner">
+      <div class="hero-banner__main">
+        <span class="hero-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </span>
+        <div>
+          <p class="hero-label">Total members</p>
+          <strong class="hero-figure">{{ totalBeneficiariesLabel() }}</strong>
+          <p class="hero-caption">{{ beneficiaryCaption() }}</p>
+        </div>
+      </div>
+      <div class="hero-banner__secondary">
+        <div class="hero-stat">
+          <strong>{{ totalScreeningsLabel() }}</strong>
+          <span>Total screenings</span>
+          <p class="hero-stat__split">
+            <span>{{ screeningsSplit().firstTime }} first-time</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ screeningsSplit().revisited }} revisited</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <app-metric-card
+        label="Completed records"
+        [value]="kpis().completed"
+        [helper]="kpis().completedPct + '% completion rate'"
+        icon="check-circle"
+        tone="success"
+      />
+      <app-metric-card
+        label="Pending lab reports"
+        [value]="kpis().pendingLab"
+        [helper]="kpis().pendingLabPct + '% awaiting lab results'"
+        icon="clock"
+        tone="info"
+      />
+      <app-metric-card
+        label="Program referrals"
+        [value]="kpis().referrals"
+        [helper]="kpis().referralsPct + '% referred onward'"
+        icon="send"
+        tone="warning"
+      />
+    </section>
+  </div>
+
+  <section class="panel pipeline-panel">
+    <div class="panel__header">
+      <div class="panel__title">
+        <span class="panel-icon tone-orange">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+        </span>
+        <div>
+          <h2>Screening pipeline</h2>
+          <p>{{ bandCaption() }}</p>
+        </div>
+      </div>
+      <div class="panel__controls">
+        <div class="band-filter" role="group" aria-label="Filter pipeline by family income band">
+          @for (chip of bandChips(); track chip.key) {
+            <button
+              type="button"
+              class="band-chip"
+              [class.is-active]="selectedBand() === chip.key"
+              [attr.aria-pressed]="selectedBand() === chip.key"
+              (click)="selectBand(chip.key)"
+            >
+              {{ chip.label }}
+              <span class="band-chip__count">{{ chip.total | number: '1.0-0' }}</span>
+            </button>
+          }
+        </div>
+        <app-section-toolbar
+          label="Screening pipeline"
+          [view]="pipelineView()"
+          [canDownload]="bandStats().total > 0"
+          (viewChange)="pipelineView.set($event)"
+          (download)="downloadPipeline()"
+        />
+      </div>
+    </div>
+    <div class="panel__body">
+      @if (data.totalScreenings === 0) {
+        <p class="empty">No screenings recorded yet.</p>
+      } @else if (bandStats().total === 0) {
+        <p class="empty">No screenings for families in this income band.</p>
+      } @else if (pipelineView() === 'chart') {
+        <div class="pipeline-layout">
+          <app-ring-meter [value]="bandCompletedPct()" label="Completed" />
+          <div class="pipeline-detail">
+            <div class="pipeline-bar" role="img" aria-label="Screening pipeline breakdown">
+              @for (segment of pipelineSegments(); track segment.key) {
+                @if (segment.pct > 0) {
+                  <span class="pipeline-seg" [class]="'seg-' + segment.tone" [style.width.%]="segment.pct"></span>
+                }
+              }
+            </div>
+            <div class="pipeline-legend">
+              @for (segment of pipelineSegments(); track segment.key) {
+                <div class="pipeline-legend__item">
+                  <i [class]="'seg-' + segment.tone"></i>
+                  <span class="pipeline-legend__label">{{ segment.label }}</span>
+                  <strong>{{ segment.value }}</strong>
+                  <small>{{ segment.pct | number: '1.0-0' }}%</small>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Cohort counts sit outside the pipeline bar on purpose: unlike the statuses
+             they overlap each other and every status, so they are not part-to-whole. -->
+        <div class="cohort-row">
+          @for (cohort of cohortStats(); track cohort.key) {
+            <div class="cohort-tile">
+              <div class="cohort-tile__head">
+                <span class="cohort-tile__label">{{ cohort.label }}</span>
+                <span class="cohort-tile__share">{{ cohort.pct }}% of {{ bandStats().total | number: '1.0-0' }}</span>
+              </div>
+              <strong class="cohort-tile__value">{{ cohort.value | number: '1.0-0' }}</strong>
+              <span class="cohort-tile__helper">{{ cohort.helper }}</span>
+            </div>
+          }
+        </div>
+
+        @if (selectedBand() === 'OVERALL' && unbandedScreenings() > 0) {
+          <p class="overflow-hint">
+            {{ unbandedScreenings() | number: '1.0-0' }} screening{{ unbandedScreenings() === 1 ? '' : 's' }} have no income on
+            the beneficiary's PPP record - counted in Overall only, so the three bands sum to less.
+          </p>
+        }
+      } @else {
+        <table class="stats-table">
+          <thead>
+            <tr><th scope="col">Segment</th><th scope="col" class="num">Count</th><th scope="col" class="num">Share</th></tr>
+          </thead>
+          <tbody>
+            @for (segment of pipelineSegments(); track segment.key) {
+              <tr>
+                <td>{{ segment.label }}</td>
+                <td class="num">{{ segment.value | number: '1.0-0' }}</td>
+                <td class="num">{{ segment.pct | number: '1.0-0' }}%</td>
+              </tr>
+            }
+            @for (cohort of cohortStats(); track cohort.key) {
+              <tr>
+                <td>{{ cohort.label }}</td>
+                <td class="num">{{ cohort.value | number: '1.0-0' }}</td>
+                <td class="num">{{ cohort.pct }}%</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
   </section>
 
+  <h3 class="section-label">Regional &amp; clinical breakdown</h3>
+
   <section class="dashboard-grid">
-    <article class="panel">
+    <article class="panel panel-wide">
       <div class="panel__header">
-        <div>
-          <h2>Category-wise screenings</h2>
-          <p>Age-band distribution</p>
-        </div>
-      </div>
-      <div class="panel__body">
-        <app-simple-bar-chart [data]="categoryChart()" ariaLabel="Category-wise screenings" />
-      </div>
-    </article>
-
-    <article class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>District-wise screenings</h2>
-          <p>Top districts by completed entries</p>
-        </div>
-      </div>
-      <div class="panel__body">
-        <app-simple-bar-chart [data]="districtChart()" ariaLabel="District-wise screenings" />
-      </div>
-    </article>
-
-    <article class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Disease statistics</h2>
-          <p>Diagnosis counts from screening data</p>
-        </div>
-      </div>
-      <div class="panel__body">
-        <app-simple-bar-chart [data]="diseaseChart()" ariaLabel="Disease statistics" />
-      </div>
-    </article>
-
-    <article class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Doctor productivity</h2>
-          <p>Completed vs pending lab workload</p>
-        </div>
-      </div>
-      <div class="panel__body productivity">
-        @for (doctor of data.doctorProductivity; track doctor.doctorName) {
+        <div class="panel__title">
+          <span class="panel-icon tone-orange">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+          </span>
           <div>
-            <strong>{{ doctor.doctorName }}</strong>
-            <span>{{ doctor.completed }} completed</span>
-            <span>{{ doctor.pendingLab }} pending lab</span>
+            <h2>Categories by district</h2>
+            <p>CAT1..CAT6 split for the top districts by screening volume</p>
           </div>
-        } @empty {
-          <p class="muted">No productivity data available yet.</p>
+        </div>
+        <div class="panel__controls">
+          <div class="mini-legend cat-legend">
+            @for (key of categoryKeys; track key; let idx = $index) {
+              <span><i [class]="'cat-' + (idx + 1)"></i>{{ key }}</span>
+            }
+          </div>
+          <app-section-toolbar
+            label="Categories by district"
+            [view]="districtCatView()"
+            [canDownload]="districtCategoryRows().length > 0"
+            (viewChange)="districtCatView.set($event)"
+            (download)="downloadDistrictCategories()"
+          />
+        </div>
+      </div>
+      <div class="panel__body">
+        @if (districtCategoryRows().length === 0) {
+          <p class="empty">No screenings recorded yet.</p>
+        } @else if (districtCatView() === 'chart') {
+          @for (row of districtCategoryRows(); track row.district) {
+            <div class="district-cat-row">
+              <span class="district-cat-row__name" [title]="row.district">{{ row.district }}</span>
+              <div class="district-cat-row__bar" role="img" [attr.aria-label]="row.district + ': ' + row.total + ' screenings'">
+                @for (seg of row.segments; track seg.key) {
+                  @if (seg.pct > 0) {
+                    <span [class]="seg.tone" [style.width.%]="seg.pct" [title]="seg.key + ': ' + seg.value"></span>
+                  }
+                }
+              </div>
+              <span class="district-cat-row__total">{{ row.total | number: '1.0-0' }}</span>
+            </div>
+          }
+        } @else {
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th scope="col">District</th>
+                @for (key of categoryKeys; track key) {
+                  <th scope="col" class="num">{{ key }}</th>
+                }
+                <th scope="col" class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of districtCategoryRows(); track row.district) {
+                <tr>
+                  <td>{{ row.district }}</td>
+                  @for (seg of row.segments; track seg.key) {
+                    <td class="num">{{ seg.value | number: '1.0-0' }}</td>
+                  }
+                  <td class="num"><strong>{{ row.total | number: '1.0-0' }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (districtCategoryOverflow() > 0) {
+          <p class="overflow-hint">+{{ districtCategoryOverflow() }} more district{{ districtCategoryOverflow() === 1 ? '' : 's' }} - see Reports for the full list</p>
         }
       </div>
     </article>
+
+    <article class="panel">
+      <div class="panel__header">
+        <div class="panel__title">
+          <span class="panel-icon tone-blue">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </span>
+          <div>
+            <h2>Pending lab reports by district</h2>
+            <p>{{ pendingLabTotal() | number: '1.0-0' }} pending {{ pendingLabTotal() === 1 ? 'report' : 'reports' }} in the selected window</p>
+          </div>
+        </div>
+        <div class="panel__controls">
+          <label class="window-select">
+            <span class="sr-only">Time window</span>
+            <select
+              [ngModel]="pendingLabWindow()"
+              (ngModelChange)="selectPendingLabWindow($event)"
+              [disabled]="pendingLabLoading()"
+              aria-label="Filter pending lab reports by time window"
+            >
+              @for (opt of pendingLabWindows; track opt.key) {
+                <option [ngValue]="opt.key">{{ opt.label }}</option>
+              }
+            </select>
+          </label>
+          <app-section-toolbar
+            label="Pending lab reports by district"
+            [view]="pendingLabView()"
+            [canDownload]="pendingLabRows().length > 0"
+            (viewChange)="pendingLabView.set($event)"
+            (download)="downloadPendingLab()"
+          />
+        </div>
+      </div>
+      <div class="panel__body">
+        @if (pendingLabLoading()) {
+          <p class="empty">Loading pending lab reports...</p>
+        } @else if (pendingLabChart().length === 0) {
+          <p class="empty">No pending lab reports in this window.</p>
+        } @else if (pendingLabView() === 'chart') {
+          <app-simple-bar-chart [data]="pendingLabChart()" tone="blue" [showRank]="true" ariaLabel="Pending lab reports by district" />
+        } @else {
+          <table class="stats-table">
+            <thead>
+              <tr><th scope="col">District</th><th scope="col" class="num">Pending lab reports</th></tr>
+            </thead>
+            <tbody>
+              @for (row of pendingLabRows(); track row.district) {
+                <tr>
+                  <td>{{ row.district }}</td>
+                  <td class="num">{{ row.count | number: '1.0-0' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (!pendingLabLoading() && pendingLabOverflow() > 0 && pendingLabView() === 'chart') {
+          <p class="overflow-hint">+{{ pendingLabOverflow() }} more district{{ pendingLabOverflow() === 1 ? '' : 's' }} - see Reports for the full list</p>
+        }
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel__header">
+        <div class="panel__title">
+          <span class="panel-icon tone-blue">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </span>
+          <div>
+            <h2>Disease statistics</h2>
+            <p>Diagnosis counts from screening data</p>
+          </div>
+        </div>
+        <div class="panel__controls">
+          <app-section-toolbar
+            label="Disease statistics"
+            [view]="diseaseView()"
+            [canDownload]="diseaseList().length > 0"
+            (viewChange)="diseaseView.set($event)"
+            (download)="downloadDiseases()"
+          />
+        </div>
+      </div>
+      <div class="panel__body">
+        @if (diseaseList().length === 0) {
+          <p class="empty">No diagnoses recorded yet.</p>
+        } @else if (diseaseView() === 'chart') {
+          <app-simple-bar-chart [data]="diseaseChart()" tone="blue" [showRank]="true" ariaLabel="Disease statistics" />
+          @if (diseaseOverflow() > 0) {
+            <p class="overflow-hint">+{{ diseaseOverflow() }} more diagnos{{ diseaseOverflow() === 1 ? 'is' : 'es' }} - see Reports for the full list</p>
+          }
+        } @else {
+          <table class="stats-table">
+            <thead>
+              <tr><th scope="col">Diagnosis</th><th scope="col" class="num">Count</th></tr>
+            </thead>
+            <tbody>
+              @for (row of diseaseList(); track row.diagnosis) {
+                <tr>
+                  <td>{{ row.diagnosis }}</td>
+                  <td class="num">{{ row.count | number: '1.0-0' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </article>
+
   </section>
 }

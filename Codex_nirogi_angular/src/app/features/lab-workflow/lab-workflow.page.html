@@ -11,20 +11,39 @@
         <h2>Pending lab queue</h2>
         <p>Virtualized list for large district queues.</p>
       </div>
-      <app-status-chip [label]="queue().length + ' pending'" tone="warning" />
+      <div class="queue-controls">
+        <label class="window-select">
+          <span class="sr-only">Ordered within</span>
+          <select
+            [ngModel]="queueWindow()"
+            (ngModelChange)="queueWindow.set($event)"
+            aria-label="Filter pending lab queue by time window"
+          >
+            @for (opt of queueWindows; track opt.key) {
+              <option [ngValue]="opt.key">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+        <app-status-chip [label]="filteredQueue().length + ' pending'" tone="warning" />
+      </div>
     </div>
 
-    @if (queue().length) {
-      <cdk-virtual-scroll-viewport itemSize="112" class="queue">
-        <div *cdkVirtualFor="let item of queue(); trackBy: trackReference" class="queue-row">
+    @if (filteredQueue().length) {
+      <cdk-virtual-scroll-viewport itemSize="72" class="queue">
+        <div *cdkVirtualFor="let item of filteredQueue(); trackBy: trackReference" class="queue-row">
           <div>
             <strong>{{ item.patientName }}</strong>
-            <p>{{ item.referenceId }} - {{ item.memberId }} - {{ item.category }}</p>
+            <p>{{ item.referenceId }} - {{ item.category }}</p>
             <small>Tests: {{ item.tests.join(', ') }}</small>
           </div>
           <app-status-chip [label]="item.overdue ? 'OVERDUE' : item.status" [tone]="item.overdue ? 'danger' : 'info'" />
         </div>
       </cdk-virtual-scroll-viewport>
+    } @else if (queue().length) {
+      <div class="empty">
+        <strong>No orders in this window</strong>
+        <p class="muted">Try a wider window - {{ queue().length }} pending order{{ queue().length === 1 ? '' : 's' }} total.</p>
+      </div>
     } @else {
       <div class="empty">
         <strong>No pending lab queue loaded</strong>
@@ -47,7 +66,13 @@
           <span>Reference ID</span>
           <input formControlName="referenceId" />
         </label>
-        <button type="button" class="secondary-button" [disabled]="form.controls.referenceId.invalid || loadingTests()" (click)="loadTests()">
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="form.controls.referenceId.invalid || loadingTests()"
+          [attr.aria-busy]="loadingTests() ? 'true' : null"
+          (click)="loadTests()"
+        >
           {{ loadingTests() ? 'Fetching...' : 'Fetch tests' }}
         </button>
       </div>
@@ -69,15 +94,15 @@
             </label>
             <label class="field">
               <span>Result value</span>
-              <input formControlName="resultValue" />
+              <input formControlName="resultValue" [readonly]="resultsReadOnly()" />
             </label>
             <label class="field">
               <span>Normal range</span>
-              <input formControlName="normalRange" />
+              <input formControlName="normalRange" [readonly]="resultsReadOnly()" />
             </label>
             <label class="field">
               <span>Remarks</span>
-              <input formControlName="remarks" />
+              <input formControlName="remarks" [readonly]="resultsReadOnly()" />
             </label>
           </div>
         } @empty {
@@ -92,11 +117,18 @@
         <p class="alert">{{ message() }}</p>
       }
 
-      <div class="button-row">
-        <button type="submit" class="primary-button" [disabled]="form.invalid || !resultRows.length || saving()">
-          {{ saving() ? 'Submitting...' : 'Submit batch results' }}
-        </button>
-      </div>
+      @if (!resultsReadOnly()) {
+        <div class="button-row">
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="form.invalid || !resultRows.length || saving()"
+            [attr.aria-busy]="saving() ? 'true' : null"
+          >
+            {{ saving() ? 'Submitting...' : 'Submit batch results' }}
+          </button>
+        </div>
+      }
     </form>
   </article>
 </section>

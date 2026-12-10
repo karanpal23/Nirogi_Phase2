@@ -8,7 +8,6 @@ import com.example.nirogi.eligibility.dto.EligibilityResponseDTO;
 import com.example.nirogi.eligibility.service.EligibilityService;
 
 import com.example.nirogi.screening.dto.ScreeningValidationResultDTO;
-import com.example.nirogi.screening.enums.ScreeningStatus;
 import com.example.nirogi.screening.repository.ScreeningRecordRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -52,15 +51,21 @@ public class ScreeningEligibilityValidator {
             );
         }
 
-        boolean alreadyScreened =
+        /*
+            2-YEAR RE-SCREENING GUARD
+            Block any new screening if the member already has a screening record
+            (any status: COMPLETED, PENDING_LAB, PENDING, REFERRED) within the
+            last 2 years. A new screeningId is only generated once this window
+            has fully elapsed.
+         */
+        boolean screenedWithinTwoYears =
                 screeningRepo
-                .existsByBeneficiaryIdAndStatusAndScreeningDateAfter(
+                .existsByBeneficiaryIdAndScreeningDateAfter(
                         beneficiary.getId(),
-                        ScreeningStatus.COMPLETED,
                         LocalDateTime.now().minusYears(2)
                 );
 
-        if (alreadyScreened) {
+        if (screenedWithinTwoYears) {
 
             throw new RuntimeException(
                     "Beneficiary already screened within 2 years"

@@ -1,8 +1,40 @@
-<article class="metric">
-  <span class="metric__icon">{{ icon() }}</span>
-  <div>
+<article class="metric" [class]="'tone-' + tone()">
+  <span class="metric__icon" [class]="'tone-' + tone()">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.25"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      @switch (icon()) {
+        @case ('clock') {
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        }
+        @case ('check-circle') {
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        }
+        @case ('send') {
+          <line x1="22" y1="2" x2="11" y2="13" />
+          <polygon points="22 2 15 22 11 13 2 9 22 2" />
+        }
+        @default {
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        }
+      }
+    </svg>
+  </span>
+  <div class="metric__body">
     <p>{{ label() }}</p>
     <strong>{{ value() }}</strong>
-    <small>{{ helper() }}</small>
+    @if (helper()) {
+      <small>{{ helper() }}</small>
+    }
   </div>
 </article>

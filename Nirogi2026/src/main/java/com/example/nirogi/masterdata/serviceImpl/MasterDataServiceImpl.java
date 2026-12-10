@@ -196,6 +196,20 @@ public class MasterDataServiceImpl implements MasterDataService {
 
     /*
      ============================================================
+     IMPORT FACILITIES
+     ============================================================
+     */
+    @Override
+    public ImportResultDTO importFacilities(
+            MultipartFile file,
+            Long adminId
+    ) throws Exception {
+
+        return importer.importFacilities(file, adminId);
+    }
+
+    /*
+     ============================================================
      FETCH ALL MASTER DATA
      ============================================================
      */

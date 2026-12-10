@@ -2,7 +2,11 @@
   eyebrow="Facility hierarchy"
   title="District and facility setup"
   subtitle="Create facilities under district and facility type master records for scoped access and reporting."
-/>
+>
+  <button type="button" class="primary-button header-action" (click)="openBulkDialog()">
+    + facilities in Bulk
+  </button>
+</app-page-header>
 
 <section class="panel">
   <form class="panel__body facility-form" [formGroup]="form" (ngSubmit)="create()">
@@ -26,7 +30,12 @@
       </select>
     </label>
     <div class="button-row">
-      <button type="submit" class="primary-button" [disabled]="form.invalid || saving()">
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="form.invalid || saving()"
+        [attr.aria-busy]="saving() ? 'true' : null"
+      >
         {{ saving() ? 'Creating...' : 'Create facility' }}
       </button>
       @if (message()) {
@@ -64,3 +73,72 @@
     </div>
   </article>
 </section>
+
+<!-- Bulk import CSV dialog (native <dialog>) -->
+<dialog
+  #bulkDialog
+  class="bulk-dialog"
+  (click)="$event.target === $event.currentTarget && closeBulkDialog()"
+>
+  <div class="dialog-content">
+    <header class="dialog-header">
+      <h2>Bulk import facilities</h2>
+      <button type="button" class="close-btn" (click)="closeBulkDialog()" aria-label="Close">
+        &times;
+      </button>
+    </header>
+
+    <div class="dialog-body">
+      <p class="muted">
+        CSV columns: <code>name, districtName, facilityTypeCode</code> (first row is header).
+      </p>
+
+      <label class="field">
+        <span>CSV file</span>
+        <input
+          #bulkFileInput
+          type="file"
+          accept=".csv,text/csv"
+          (change)="onBulkFileChange($event)"
+        />
+      </label>
+
+      @if (bulkMessage()) {
+        <p class="muted">{{ bulkMessage() }}</p>
+      }
+
+      @if (bulkResult(); as result) {
+        <div class="bulk-result">
+          <div class="bulk-counts">
+            <span><strong>Total:</strong> {{ result.totalRecords }}</span>
+            <span><strong>Success:</strong> {{ result.successCount }}</span>
+            <span><strong>Failed:</strong> {{ result.failedCount }}</span>
+          </div>
+          @if (result.errors.length > 0) {
+            <details class="bulk-errors">
+              <summary>Failed rows ({{ result.errors.length }})</summary>
+              <ul>
+                @for (err of result.errors; track $index) {
+                  <li>{{ err }}</li>
+                }
+              </ul>
+            </details>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="dialog-footer">
+      <button type="button" class="ghost-button" (click)="closeBulkDialog()">Close</button>
+      <button
+        type="button"
+        class="primary-button"
+        (click)="bulkImport()"
+        [disabled]="!bulkFile() || bulkUploading()"
+        [attr.aria-busy]="bulkUploading() ? 'true' : null"
+      >
+        {{ bulkUploading() ? 'Uploading...' : 'Submit' }}
+      </button>
+    </div>
+  </div>
+</dialog>
