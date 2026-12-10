@@ -149,12 +149,6 @@ public class AuthServiceImpl implements AuthService {
                 districtRepository.findById(user.getDistrictId()).map(District::getName).orElse(null);
         String facilityName = user.getFacilityId() == null ? null :
                 facilityRepository.findById(user.getFacilityId()).map(Facility::getName).orElse(null);
-        // FIX BUG 1: Use SecurityUtil.getCurrentUserId() instead of jwtService.getAuthenticatedUser()
-        // SecurityUtil correctly handles AuthUserPrincipal, not User entity
-        Long userId = SecurityUtil.getCurrentUserId();
-        
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         return new AuthResponseDTO(
                 user.getUsername(),
