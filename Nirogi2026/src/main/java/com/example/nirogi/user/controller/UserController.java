@@ -43,6 +43,15 @@ public class UserController {
     ) {
         Long creatorId = SecurityUtil.getCurrentUserId();
         return service.createUser(request, creatorId);
+
+        // FIX BUG 2: Use SecurityUtil.getCurrentUserId() instead of hardcoded 1L
+        // This ensures the actual logged-in user is recorded as the creator
+        Long creatorId = SecurityUtil.getCurrentUserId();
+
+        return service.createUser(
+                request,
+                creatorId
+        );
     }
 
     @PatchMapping("/{userId}/disable")
