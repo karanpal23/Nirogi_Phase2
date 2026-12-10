@@ -40,8 +40,8 @@
   color: #fff;
   background:
     radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.14), transparent 55%),
-    linear-gradient(120deg, var(--haryana-orange-800), #072038 85%);
-  box-shadow: 0 1.2rem 2.6rem rgb(11 42 74 / 0.25);
+    linear-gradient(120deg, var(--haryana-orange-800), #0B2E50 85%);
+  box-shadow: 0 1.2rem 2.6rem rgb(16 66 111 / 0.25);
 }
 
 .hero-banner__main {
@@ -594,54 +594,6 @@ h2 {
   font-style: italic;
 }
 
-/* ===================== Doctor productivity ===================== */
-
-.doctor-row {
-  display: grid;
-  grid-template-columns: minmax(6rem, 0.8fr) minmax(7rem, 2fr) minmax(8.5rem, auto);
-  gap: 0.6rem;
-  align-items: center;
-  padding-block: 0.4rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.doctor-row:last-child {
-  border-bottom: none;
-}
-
-.doctor-row__name {
-  color: var(--ink-700);
-  font-size: 0.82rem;
-  font-weight: 680;
-}
-
-.doctor-row__bar {
-  display: flex;
-  height: 0.55rem;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--surface-soft);
-}
-
-.doctor-row__bar span {
-  display: block;
-  height: 100%;
-}
-
-.doctor-row__bar span:not(:last-child) {
-  border-right: 2px solid var(--surface);
-}
-
-.doctor-row__stats {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  color: var(--ink-500);
-  font-size: 0.72rem;
-  font-weight: 620;
-  text-align: right;
-}
-
 .empty {
   margin: 0;
   color: var(--ink-500);
@@ -649,7 +601,7 @@ h2 {
 
 @media (min-width: 1500px) {
   .dashboard-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -3,8 +3,20 @@ package com.example.nirogi.screeningdata.serviceImpl;
 
 
 import com.example.nirogi.common.exception.BusinessException;
+import com.example.nirogi.screening.entity.ScreeningLabOrder;
+import com.example.nirogi.screening.entity.ScreeningLabTest;
 import com.example.nirogi.screening.entity.ScreeningRecord;
+import com.example.nirogi.screening.enums.LabTestStatus;
 import com.example.nirogi.screening.enums.ScreeningCategory;
+import com.example.nirogi.screening.repository.ScreeningLabOrderRepository;
+import com.example.nirogi.screening.repository.ScreeningLabTestRepository;
+
+import com.example.nirogi.beneficiary.entity.Beneficiary;
+import com.example.nirogi.beneficiary.repository.BeneficiaryRepository;
+import com.example.nirogi.masterdata.entity.District;
+import com.example.nirogi.masterdata.entity.Facility;
+import com.example.nirogi.masterdata.repository.DistrictRepository;
+import com.example.nirogi.masterdata.repository.FacilityRepository;
 
 import com.example.nirogi.screeningdata.dto.*;
 import com.example.nirogi.screeningdata.entity.*;
@@ -14,9 +26,14 @@ import com.example.nirogi.screeningdata.service.ScreeningDataService;
 import com.example.nirogi.screeningdata.util.ClinicalIndicatorExtractor;
 import com.example.nirogi.screeningdata.validator.ScreeningDataValidator;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
+
+import java.util.*;
 
 
 @Service
@@ -38,6 +55,41 @@ public class ScreeningDataServiceImpl
     private final ScreeningClinicalIndicatorRepository indicatorRepo;
 
     private final ClinicalIndicatorExtractor extractor;
+
+    private final BeneficiaryRepository beneficiaryRepo;
+    private final DistrictRepository districtRepo;
+    private final FacilityRepository facilityRepo;
+
+    private final ScreeningLabOrderRepository labOrderRepo;
+    private final ScreeningLabTestRepository labTestRepo;
+    private final ObjectMapper objectMapper;
+
+    private static final Map<String, List<String>> LAB_TEST_FIELD_MAP;
+
+    static {
+        Map<String, List<String>> m = new LinkedHashMap<>();
+        m.put("Hb", Collections.singletonList("Hb (in g/dl)"));
+        m.put("TLC", Collections.singletonList("TLC (/cumm)"));
+        m.put("DLC", Arrays.asList(
+                "DLC – Neutrophils (in %)", "DLC – Lymphocytes (in %)",
+                "DLC – Monocytes (in %)", "DLC – Eosinophils (in %)", "DLC – Basophils (in %)"));
+        m.put("Packed Cell Volume", Collections.singletonList("Packed Cell Volume (in L/L)"));
+        m.put("MCV", Collections.singletonList("Mean Corpuscular Volume (in fL)"));
+        m.put("MCH", Collections.singletonList("Mean Corpuscular Hemoglobin (in pg)"));
+        m.put("MCHC", Collections.singletonList("Mean Corpuscular Hemoglobin Concentration (in g/L)"));
+        m.put("Platelet count", Collections.singletonList("Platelet count (per mm³)"));
+        m.put("RDW-CV", Collections.singletonList("RDW-CV (in %)"));
+        m.put("RDW-SD", Collections.singletonList("RDW-SD (in %)"));
+        m.put("RBC count", Collections.singletonList("RBC count (in ul)"));
+        m.put("RBS", Collections.singletonList("RBS (in mg/dL)"));
+        m.put("Urine routine", Collections.singletonList("Urine routine examination"));
+        m.put("Serum cholesterol", Collections.singletonList("Serum cholesterol (in mg/dL)"));
+        m.put("Blood urea", Collections.singletonList("Blood urea (in mg/dL)"));
+        m.put("Serum creatinine", Collections.singletonList("Serum creatinine (in mg/dL)"));
+        m.put("TSH", Collections.singletonList("TSH (in mU/L)"));
+        m.put("VIA/PAP smear (females)", Collections.singletonList("VIA/PAP smear (for females)"));
+        LAB_TEST_FIELD_MAP = Collections.unmodifiableMap(m);
+    }
 
 
     @Override
@@ -269,6 +321,33 @@ public class ScreeningDataServiceImpl
                                 screening.getScreeningCategory()
                                         .name()
                         );
+
+        if (screening.getBeneficiaryId() != null) {
+            beneficiaryRepo.findById(screening.getBeneficiaryId())
+                    .ifPresent(b -> {
+                        response.memberId(b.getMemberId())
+                                .pppId(b.getPppId())
+                                .firstName(b.getFirstName())
+                                .lastName(b.getLastName())
+                                .age(b.getAge())
+                                .dateOfBirth(
+                                        b.getDateOfBirth() != null
+                                                ? b.getDateOfBirth().toString()
+                                                : null
+                                )
+                                .gender(b.getGender());
+                    });
+        }
+
+        if (screening.getDistrictId() != null) {
+            districtRepo.findById(screening.getDistrictId())
+                    .ifPresent(d -> response.districtName(d.getName()));
+        }
+
+        if (screening.getFacilityId() != null) {
+            facilityRepo.findById(screening.getFacilityId())
+                    .ifPresent(f -> response.facilityName(f.getName()));
+        }
 
         switch (
                 screening.getScreeningCategory()
@@ -515,6 +594,67 @@ public class ScreeningDataServiceImpl
                 break;
         }
 
-        return response.build();
+        ScreeningDataViewDTO result = response.build();
+        result.setMandatorySection(
+                mergeLabResults(screening.getReferenceId(), result.getMandatorySection())
+        );
+        return result;
+    }
+
+
+    private String mergeLabResults(String referenceId, String mandatoryJson) {
+        Optional<ScreeningLabOrder> orderOpt = labOrderRepo.findByReferenceId(referenceId);
+        if (!orderOpt.isPresent()) {
+            return mandatoryJson;
+        }
+
+        List<ScreeningLabTest> tests = labTestRepo.findByLabOrderId(orderOpt.get().getId());
+        if (tests.isEmpty()) {
+            return mandatoryJson;
+        }
+
+        Map<String, String> completedResults = new LinkedHashMap<>();
+        for (ScreeningLabTest test : tests) {
+            if (test.getStatus() == LabTestStatus.COMPLETED
+                    && test.getResultValue() != null
+                    && !test.getResultValue().isEmpty()) {
+                List<String> fieldNames = LAB_TEST_FIELD_MAP.get(test.getTestCode());
+                if (fieldNames != null) {
+                    for (String fieldName : fieldNames) {
+                        completedResults.put(fieldName, test.getResultValue());
+                    }
+                }
+            }
+        }
+
+        if (completedResults.isEmpty()) {
+            return mandatoryJson;
+        }
+
+        try {
+            TypeReference<Map<String, Object>> mapType = new TypeReference<Map<String, Object>>() {};
+            Map<String, Object> outer = (mandatoryJson != null && !mandatoryJson.isEmpty())
+                    ? objectMapper.readValue(mandatoryJson, mapType)
+                    : new LinkedHashMap<>();
+
+            for (Map.Entry<String, Object> entry : outer.entrySet()) {
+                if (entry.getValue() instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> sectionFields = (Map<String, Object>) entry.getValue();
+                    for (Map.Entry<String, String> lab : completedResults.entrySet()) {
+                        if (sectionFields.containsKey(lab.getKey())) {
+                            Object existing = sectionFields.get(lab.getKey());
+                            if (existing == null || existing.toString().isEmpty()) {
+                                sectionFields.put(lab.getKey(), lab.getValue());
+                            }
+                        }
+                    }
+                }
+            }
+
+            return objectMapper.writeValueAsString(outer);
+        } catch (Exception e) {
+            return mandatoryJson;
+        }
     }
 }

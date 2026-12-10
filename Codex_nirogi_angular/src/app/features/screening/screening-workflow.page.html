@@ -38,15 +38,15 @@
 
   <!-- DETAILS accordion -->
   <div class="accordion-panel">
-    <button type="button" class="accordion-header" (click)="toggleDetails()">
+    <button type="button" class="accordion-header" [class.is-open]="detailsOpen()" (click)="toggleDetails()">
       <span>DETAILS</span>
       <span class="chevron">{{ detailsOpen() ? '∧' : '∨' }}</span>
     </button>
 
     @if (detailsOpen()) {
       <div class="details-body">
-        <!-- Row 1 -->
-        <div class="details-grid">
+        <!-- Row 1: PPPID, Name, Age & Gender, Mobile -->
+        <div class="details-grid details-grid--4col">
           <div class="detail-cell">
             <span class="detail-label">PPP ID</span>
             <strong>{{ pppId || '—' }}</strong>
@@ -63,59 +63,35 @@
             <span class="detail-label">Mobile No.</span>
             <strong>{{ mobileNo || '—' }}</strong>
           </div>
-          <div class="detail-cell detail-cell--wide">
+        </div>
+
+        <!-- Row 2: Address (full width) -->
+        <div class="details-grid details-grid--1col">
+          <div class="detail-cell">
             <span class="detail-label">Address</span>
             <strong>{{ address || '—' }}</strong>
           </div>
         </div>
 
-        <!-- Row 2 -->
-        <div class="details-grid details-grid--row2">
-          @if (hasPreconfiguredFacility) {
-            <div class="detail-cell">
-              <span class="detail-label">Name of Facility</span>
-              <strong>{{ facilityName() || '...' }}</strong>
-            </div>
-          }
+        <!-- Row 3: Facility Incharge, District, Facility, Date -->
+        <div class="details-grid details-grid--4col">
+          <div class="detail-cell">
+            <span class="detail-label">Name of Facility Incharge</span>
+            <strong>{{ doctorName() }}</strong>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">District</span>
+            <strong>{{ districtName() || '—' }}</strong>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-label">Facility</span>
+            <strong>{{ facilityName() || '—' }}</strong>
+          </div>
           <div class="detail-cell">
             <span class="detail-label">Date</span>
             <strong>{{ today | date:'dd-MM-yyyy' }}</strong>
           </div>
-          @if (hasPreconfiguredFacility) {
-            <div class="detail-cell">
-              <span class="detail-label">District</span>
-              <strong>{{ districtName() || '...' }}</strong>
-            </div>
-          }
-          <div class="detail-cell">
-            <span class="detail-label">Name of Facility incharge</span>
-            <strong>{{ doctorName() }}</strong>
-          </div>
         </div>
-
-        <!-- District/Facility selectors for users without pre-configured facility -->
-        @if (!hasPreconfiguredFacility) {
-          <form class="facility-selectors" [formGroup]="form">
-            <label class="field">
-              <span>District</span>
-              <select formControlName="districtId">
-                <option [ngValue]="null">Select district</option>
-                @for (d of masterData()?.districts ?? []; track d.id) {
-                  <option [ngValue]="d.id">{{ d.name }}</option>
-                }
-              </select>
-            </label>
-            <label class="field">
-              <span>Facility</span>
-              <select formControlName="facilityId">
-                <option [ngValue]="null">Select facility</option>
-                @for (f of facilities(); track f.id) {
-                  <option [ngValue]="f.id">{{ f.name }}</option>
-                }
-              </select>
-            </label>
-          </form>
-        }
       </div>
     }
   </div>
@@ -139,15 +115,17 @@
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
       Print
     </button>
-    <button
-      type="button"
-      class="primary-button save-btn"
-      [disabled]="form.invalid || saving()"
-      [attr.aria-busy]="saving() ? 'true' : null"
-      (click)="saveAll()"
-    >
-      {{ saving() ? 'Saving...' : 'Save' }}
-    </button>
+    @if (!successReferenceId()) {
+      <button
+        type="button"
+        class="primary-button save-btn"
+        [disabled]="form.invalid || saving()"
+        [attr.aria-busy]="saving() ? 'true' : null"
+        (click)="saveAll()"
+      >
+        {{ saving() ? 'Saving...' : 'Save' }}
+      </button>
+    }
   </div>
 
 </div>

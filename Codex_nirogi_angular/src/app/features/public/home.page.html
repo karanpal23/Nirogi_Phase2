@@ -1,212 +1,360 @@
-<!-- Public Navbar -->
-<nav class="public-nav">
-  <div class="nav-brand">
-    <div class="nav-brand-text">
-      <span class="nav-brand-title">NIROGI Haryana</span>
-      <span class="nav-brand-subtitle">NON COMMUNICABLE DISEASE SCREENING</span>
-    </div>
-  </div>
-  <div class="nav-links">
-    <a href="#how-it-works">How It Works</a>
-    <a href="#stories">Success Stories</a>
-    <a href="#about">About</a>
-    <a routerLink="/login" class="btn-login">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-      Login
-    </a>
-  </div>
-</nav>
+<button type="button" class="skip" (click)="skipToContent()">Skip to main content</button>
 
-<!-- Hero Section -->
-<section class="hero">
-  <div class="hero-content">
-    <h1>Transforming Lives Through <span>Early Detection</span></h1>
-    <p>NIROGI Haryana screens over 25 lakh PPP beneficiaries for non-communicable diseases. Read real stories of patients whose lives were changed through early diagnosis and timely treatment.</p>
-    <div class="hero-actions">
-      <a href="#stories" class="btn-hero-primary">Read Success Stories</a>
-      <a routerLink="/login" class="btn-hero-secondary">Download Patient Report</a>
-    </div>
-  </div>
-</section>
-
-<!-- Stats Section -->
-<section class="stats-section">
-  <div class="stat-card">
-    <div class="stat-number">25L+</div>
-    <div class="stat-label">Beneficiaries Screened</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-number">22</div>
-    <div class="stat-label">Districts Covered</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-number">{{ publishedCount() }}</div>
-    <div class="stat-label">Success Stories</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-number">6</div>
-    <div class="stat-label">Screening Categories</div>
-  </div>
-</section>
-
-<!-- How It Works -->
-<section id="how-it-works" class="how-it-works">
-  <h2 class="section-title">How NIROGI Works</h2>
-  <p class="section-subtitle">A systematic approach to preventive healthcare for PPP beneficiaries</p>
-  <div class="steps-grid">
-    <div class="step-card">
-      <div class="step-icon">1</div>
-      <h3>Registration</h3>
-      <p>PPP beneficiaries are registered and their health profile is created in the system</p>
-    </div>
-    <div class="step-card">
-      <div class="step-icon">2</div>
-      <h3>Screening</h3>
-      <p>Age-appropriate screening across 6 categories for early detection of NCDs</p>
-    </div>
-    <div class="step-card">
-      <div class="step-icon">3</div>
-      <h3>Diagnosis</h3>
-      <p>Lab tests and clinical examinations confirm findings from the screening</p>
-    </div>
-    <div class="step-card">
-      <div class="step-icon">4</div>
-      <h3>Treatment</h3>
-      <p>Timely treatment and follow-up care ensures positive health outcomes</p>
-    </div>
-  </div>
-</section>
-
-<!-- Success Stories -->
-<section id="stories" class="stories-section">
-  <div class="stories-header">
-    <div class="stories-header-left">
-      <h2 class="section-title">Success Stories</h2>
-      <p class="section-subtitle">Real stories of patients transformed through early detection</p>
-    </div>
-    <div class="stories-filter">
-      <select (change)="onDistrictFilter($event)">
-        <option [value]="''">All Districts</option>
-        @for (d of districts(); track d.id) {
-          <option [value]="d.id">{{ d.name }}</option>
-        }
-      </select>
-    </div>
-  </div>
-
-  <div class="stories-grid">
-    @if (stories().length === 0 && !loadingStories()) {
-      <div class="no-stories">No success stories published yet. Check back soon!</div>
-    }
-    @for (story of stories(); track story.id) {
-      <div class="story-card">
-        @if (story.afterImageUrl) {
-          <img [src]="story.afterImageUrl" [alt]="story.beneficiaryFirstName" class="story-image" loading="lazy">
-        } @else {
-          <div class="story-image-placeholder">No Image</div>
-        }
-        <div class="story-body">
-          <span class="story-district-badge">{{ story.districtName }}</span>
-          <h3 class="story-name">{{ story.beneficiaryFirstName }}</h3>
-          <p class="story-age">{{ story.age }} {{ story.ageUnit || 'years' }} old</p>
-          <p class="story-diagnosis">{{ story.diagnosis }}</p>
-          <p class="story-treatment">{{ story.treatment }}</p>
-        </div>
-        <div class="story-footer">
-          <span>Detected at: {{ story.detectedAt }}</span>
-          <span>{{ story.publishedAt | date:'mediumDate' }}</span>
-        </div>
-      </div>
-    }
-  </div>
-
-  @if (totalPages() > 1) {
-    <div class="stories-pagination">
-      <button class="btn-page" [disabled]="currentPage() === 0" (click)="goToPage(currentPage() - 1)">&laquo; Prev</button>
-      @for (p of pageNumbers(); track p) {
-        <button class="btn-page" [class.active]="p === currentPage()" (click)="goToPage(p)">{{ p + 1 }}</button>
+<main id="main" #main tabindex="-1">
+  <!-- ═══════════ Hero ═══════════ -->
+  <section class="hero" #hero aria-labelledby="hero-title">
+    <span class="blob blob--1" aria-hidden="true"></span>
+    <span class="blob blob--2" aria-hidden="true"></span>
+    <span class="blob blob--3" aria-hidden="true"></span>
+    <span class="spot" aria-hidden="true"></span>
+    <div class="floaters" aria-hidden="true">
+      @for (f of floaters; track $index) {
+        <span class="floater" [style.left.%]="f.x" [style.--s]="f.size + 'px'" [style.--t]="f.dur + 's'" [style.--d]="f.delay + 's'">{{ f.glyph }}</span>
       }
-      <button class="btn-page" [disabled]="!hasNext()" (click)="goToPage(currentPage() + 1)">Next &raquo;</button>
     </div>
-  }
-</section>
 
-<!-- About NIROGI -->
-<section id="about" class="about-section">
-  <div class="about-content">
-    <h2 class="section-title">About NIROGI Haryana</h2>
-    <p class="section-subtitle">Non-Communicable Disease Screening Programme</p>
-    <p>NIROGI (Non-communicable disease Intervention for Risk reduction, Observation and General awareness through Identification) is a flagship health initiative by the Government of Haryana under the Parivar Pehchan Patra (PPP) framework. The programme provides free-of-cost screening for non-communicable diseases to over 25 lakh beneficiaries across all 22 districts of Haryana.</p>
-    <div class="about-features">
-      <div class="about-feature">
-        <div class="about-feature-icon">&#x1F3E5;</div>
-        <h4>Free Screening</h4>
-        <p>Comprehensive NCD screening at no cost to PPP beneficiaries</p>
-      </div>
-      <div class="about-feature">
-        <div class="about-feature-icon">&#x1F4CA;</div>
-        <h4>6 Categories</h4>
-        <p>Age-appropriate screening from infants to senior citizens</p>
-      </div>
-      <div class="about-feature">
-        <div class="about-feature-icon">&#x1F3E0;</div>
-        <h4>22 Districts</h4>
-        <p>State-wide coverage ensuring no one is left behind</p>
-      </div>
-      <div class="about-feature">
-        <div class="about-feature-icon">&#x2764;&#xFE0F;</div>
-        <h4>Early Detection</h4>
-        <p>Catching diseases early saves lives and reduces treatment costs</p>
-      </div>
+    <div class="hero__bar">
+      <a class="brand" routerLink="/" aria-label="NIROGI Haryana home">
+        <img src="/img/nirogi-haryana.png" alt="" class="brand__logo" width="48" height="48" />
+        <span class="brand__text">
+          <strong>NIROGI Haryana</strong>
+          <small>Health Department, Government of Haryana</small>
+        </span>
+      </a>
+      <a class="btn btn--primary" [routerLink]="loggedIn() ? '/dashboard' : '/login'">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>
+        {{ loggedIn() ? 'Open dashboard' : 'Login' }}
+      </a>
     </div>
-  </div>
-</section>
+    <div class="hero__inner">
+      <div class="hero__copy">
+        <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>Government of Haryana · Health Department</p>
+        <h1 id="hero-title">
+          <span class="w" style="--d: 0">Free</span>&ngsp;<span class="w" style="--d: 1">comprehensive</span>&ngsp;<span class="w" style="--d: 2">health</span>&ngsp;<span class="w" style="--d: 3">check-up</span>&ngsp;<span class="w" style="--d: 4">for</span>&ngsp;<span class="w" style="--d: 5">families</span>&ngsp;<span class="w" style="--d: 6">having</span>&ngsp;<span class="w" style="--d: 7">annual</span>&ngsp;<span class="w" style="--d: 8">family</span>&ngsp;<span class="w" style="--d: 9">income</span>&ngsp;<span class="hl hl--1">up to ₹3&nbsp;lakh,</span>&ngsp;<span class="w" style="--d: 5">and</span>&ngsp;<span class="w" style="--d: 6">everyone</span>&ngsp;<span class="hl hl--2">aged&nbsp;70+</span>
+        </h1>
+        <p class="lead">
+          NIROGI Haryana, <em>New Initiative for Robust and Good Health in Haryana</em>, offers a complete health
+          check-up with lab tests, free of cost. Families can have a repeat check-up two years after the last one.
+        </p>
 
-<!-- Leadership -->
-<section class="leadership-section">
-  <h2 class="section-title">Leadership</h2>
-  <p class="section-subtitle">Driving the vision of a healthier Haryana</p>
-  <div class="leaders-grid">
-    <div class="leader-card">
-      <div class="leader-avatar">CM</div>
-      <h3>Chief Minister</h3>
-      <p>Government of Haryana</p>
-    </div>
-    <div class="leader-card">
-      <div class="leader-avatar">HM</div>
-      <h3>Health Minister</h3>
-      <p>Department of Health & Family Welfare</p>
-    </div>
-    <div class="leader-card">
-      <div class="leader-avatar">PS</div>
-      <h3>Principal Secretary</h3>
-      <p>Health Department, Haryana</p>
-    </div>
-  </div>
-</section>
+        <div class="hero__cta">
+          <button type="button" class="btn btn--accent btn--lg" (click)="scrollTo('stories')">
+            <svg class="ico-down" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+            Read success stories
+          </button>
+          <button type="button" class="btn btn--ghost btn--lg" (click)="scrollTo('how')">How it works</button>
+          <a class="btn btn--ghost btn--lg" [routerLink]="loggedIn() ? '/dashboard' : '/login'">{{ loggedIn() ? 'Dashboard' : 'Staff login' }}</a>
+        </div>
+      </div>
 
-<!-- Footer -->
-<footer class="public-footer">
-  <div class="footer-content">
-    <div class="footer-brand">
-      <h3>NIROGI Haryana</h3>
-      <p>Non-Communicable Disease Screening Programme under the Parivar Pehchan Patra (PPP) framework. Providing free health screening to beneficiaries across all 22 districts of Haryana.</p>
+      <div class="hero__art" aria-hidden="true">
+        <div class="stage">
+          <span class="stage__glow"></span>
+          <span class="stage__ripple" style="--n: 0"></span>
+          <span class="stage__ripple" style="--n: 1"></span>
+          <span class="stage__ripple" style="--n: 2"></span>
+          <div class="stage__orbit">
+            <span class="dot dot--green" style="--a: 0deg"></span>
+            <span class="dot dot--orange" style="--a: 90deg"></span>
+            <span class="dot dot--blue" style="--a: 180deg"></span>
+            <span class="dot dot--teal" style="--a: 270deg"></span>
+          </div>
+          <img src="/img/nirogi-haryana.png" alt="" class="stage__logo" width="260" height="260" />
+        </div>
+        <svg class="pulse" viewBox="0 0 300 40" preserveAspectRatio="none" focusable="false">
+          <path d="M0 20 H105 L121 5 L140 35 L157 20 H300" />
+        </svg>
+      </div>
     </div>
-    <div class="footer-links">
-      <h4>Quick Links</h4>
-      <a href="#how-it-works">How It Works</a>
-      <a href="#stories">Success Stories</a>
-      <a href="#about">About NIROGI</a>
-      <a routerLink="/login">Staff Login</a>
+
+    <section class="glance" appReveal (revealed)="statsOn.set(true)" aria-label="NIROGI Haryana at a glance">
+    <ul class="glance__grid">
+      @for (s of stats; track s.label; let i = $index) {
+        <li class="stat stat--{{ s.tone }}" [style.--i]="i">
+          <strong class="stat__value">
+            @if (s.prefix) { <span class="stat__unit">{{ s.prefix }}</span> }<span [appCountUp]="statsOn() ? s.value : 0" countUpLocale="en-IN">0</span>@if (s.suffix) { <span class="stat__unit">{{ s.suffix }}</span> }
+          </strong>
+          <span class="stat__label">{{ s.label }}</span>
+          <small class="stat__note">{{ s.note }}</small>
+        </li>
+      }
+    </ul>
+  </section>
+
+    <svg class="hero__wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M0 60 V30 C240 0 480 0 720 22 C960 44 1200 44 1440 14 V60 Z" />
+    </svg>
+  </section>
+
+  <!-- ═══════════ Success stories ═══════════ -->
+  <section id="stories" class="block block--tint" appReveal aria-labelledby="stories-title">
+    <div class="block__inner">
+      <div class="head">
+        <p class="kicker">Success stories</p>
+        <h2 id="stories-title">Lives changed through early detection</h2>
+        <p class="head__sub">Real recoveries from districts across Haryana, shared with the consent of patients and their families.</p>
+      </div>
+
+      @if (state() === 'ready' && districts().length > 1) {
+        <div class="pick">
+          <label class="pick__label" for="story-district">District</label>
+          <span class="pick__box">
+            <select id="story-district" class="pick__select" [value]="district()" (change)="pickDistrict($any($event.target).value)">
+              <option value="">All districts</option>
+              @for (d of districts(); track d) {
+                <option [value]="d">{{ d }}</option>
+              }
+            </select>
+            <svg class="pick__chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </div>
+      }
+
+      @switch (state()) {
+        @case ('loading') {
+          <div class="grid" aria-busy="true" aria-label="Loading stories">
+            @for (n of skeletons; track n) {
+              <div class="skeleton" aria-hidden="true"></div>
+            }
+          </div>
+        }
+        @case ('error') {
+          <div class="notice" role="status">
+            <p>We could not load the stories right now.</p>
+            <button type="button" class="btn btn--outline" (click)="loadStories()">Try again</button>
+          </div>
+        }
+        @default {
+          @if (!visible().length) {
+            <div class="notice" role="status">
+              <p>
+                @if (district()) { No stories from {{ district() }} yet. } @else { New success stories will appear here soon. }
+              </p>
+            </div>
+          } @else {
+            <div class="grid">
+              @for (s of visible(); track s.id; let i = $index) {
+                <article class="story story--{{ toneFor(s.id) }}" [style.--i]="i">
+                  <div class="story__cover">
+                    @if (s.afterPhotoUrl) {
+                      <img [src]="s.afterPhotoUrl" [alt]="s.firstName + ' after treatment'" loading="lazy" decoding="async" />
+                    } @else {
+                      <svg class="story__heart" width="54" height="54" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    }
+                    <span class="story__district">{{ s.district }}</span>
+                    @if (s.beforePhotoUrl && s.afterPhotoUrl) { <span class="story__ba">Before &amp; after</span> }
+                  </div>
+                  <div class="story__body">
+                    <h3>{{ s.diagnosis }}</h3>
+                    <p class="story__who">{{ s.firstName }}, {{ ageLabel(s) }}</p>
+                    <p class="story__text">{{ excerpt(s.treatment) }}</p>
+                    <button type="button" class="story__more" (click)="openStory(s, $event)" [attr.aria-label]="'Read the story of ' + s.firstName">
+                      Read story
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+            @if (pages() > 1) {
+              <div class="more">
+                @if (page() > 0) {
+                  <button type="button" class="btn btn--outline" (click)="showPrevious()">Previous</button>
+                }
+                <span class="more__count" aria-live="polite">{{ page() + 1 }} of {{ pages() }}</span>
+                @if (remaining() > 0) {
+                  <button type="button" class="btn btn--primary" (click)="showMore()">View more stories</button>
+                } @else {
+                  <button type="button" class="btn btn--outline" (click)="showFirst()">Back to first</button>
+                }
+              </div>
+            }
+          }
+        }
+      }
     </div>
-    <div class="footer-links">
-      <h4>Contact</h4>
-      <a>Department of Health</a>
-      <a>Government of Haryana</a>
-      <a>Chandigarh, India</a>
+  </section>
+
+  <!-- ═══════════ How it works ═══════════ -->
+  <section id="how" class="block" appReveal aria-labelledby="how-title">
+    <div class="block__inner">
+      <div class="head">
+        <p class="kicker">How it works</p>
+        <h2 id="how-title">Five simple steps</h2>
+      </div>
+      <ol class="tl">
+        @for (s of steps; track s.title; let i = $index) {
+          <li class="tl__step" appReveal>
+            <span class="tl__icon">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @switch (i) {
+                  @case (0) { <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/> }
+                  @case (1) { <rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/> }
+                  @case (2) { <path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/> }
+                  @case (3) { <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/> }
+                  @default { <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13h4"/><path d="M10 17h4"/> }
+                }
+              </svg>
+            </span>
+            <div class="tl__card">
+              <span class="tl__label">Step {{ i + 1 }}</span>
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.text }}</p>
+            </div>
+          </li>
+        }
+      </ol>
     </div>
+  </section>
+
+  <!-- ═══════════ About us ═══════════ -->
+  <section id="about" class="block block--about" appReveal aria-labelledby="about-title">
+    <div class="block__inner">
+      <div class="head">
+        <p class="kicker">About us</p>
+        <h2 id="about-title">About NIROGI Haryana</h2>
+      </div>
+            <div class="about">
+              <div class="about__copy">
+                <p class="about__lead">
+                  NIROGI Haryana is a flagship programme of the Government of Haryana. It was announced by the Hon'ble Chief
+                  Minister in the 2022–23 budget and inaugurated by the Hon'ble President of India on 29 November 2022 from Kurukshetra.
+                </p>
+                <p>
+                  Every eligible individual gets a comprehensive check-up, including laboratory tests, free of cost. Through this initiative, screening helps diagnose diseases at an early stage and manage them in a timely manner.
+                </p>
+                <p>
+                  As per the initial announcement, individuals from Antyodaya families, with an annual family income of up to ₹1.8 lakh, were screened. The income limit has now been raised to ₹3 lakh, and everyone aged 70 and above is covered irrespective of annual family income. Individuals screened earlier can come back for a repeat check-up after two years have lapsed.
+                </p>
+              </div>
+
+              <ul class="tiles" aria-label="Key facts">
+                @for (f of aboutFacts; track f.text; let i = $index) {
+                  <li class="tile tile--{{ f.tone }}" [style.--i]="i">
+                    <span class="tile__icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  @switch (f.icon) {
+                    @case ('income') { <path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/> }
+                    @case ('senior') { <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/> }
+                    @case ('repeat') { <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/> }
+                    @case ('id') { <path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/> }
+                    @case ('records') { <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/> }
+                    @default { <path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/> }
+                  }
+                      </svg>
+                    </span>
+                    <span class="tile__text">{{ f.text }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <div class="leadership">
+              <h3 class="leadership__title">Our leadership</h3>
+              <ul class="leaders">
+                @for (l of leaders; track l.id; let i = $index) {
+                  <li class="leader leader--{{ l.tone }}" [style.--i]="i">
+                    <span class="leader__avatar">
+                      @if (l.photoUrl) {
+                        <img [src]="l.photoUrl" alt="" loading="lazy" />
+                      } @else {
+                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      }
+                    </span>
+                    <p class="leader__role">{{ l.role }}</p>
+                    <h3 class="leader__name">{{ l.name }}</h3>
+                  </li>
+                }
+              </ul>
+            </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══════════ Footer ═══════════ -->
+<footer class="foot">
+  <div class="foot__inner">
+    <div class="foot__brand">
+      <img src="/img/nirogi-haryana.png" alt="" width="40" height="40" />
+      <div>
+        <strong>NIROGI Haryana</strong>
+        <small>New Initiative for Robust and Good Health in Haryana</small>
+      </div>
+    </div>
+    <nav class="foot__links" aria-label="Footer">
+      @for (item of nav; track item.id) {
+        <button type="button" (click)="scrollTo(item.id)">{{ item.label }}</button>
+      }
+    </nav>
   </div>
-  <div class="footer-bottom">
-    &copy; 2026 NIROGI Haryana — Government of Haryana. All rights reserved.
-  </div>
+  <p class="foot__legal">
+    Developed by <strong>Citizen Resources Information Department, Government of Haryana</strong>. &copy; {{ year }} All rights reserved.
+    Stories are published with the written consent of patients or their guardians. Only first names are shown.
+  </p>
 </footer>
+
+@if (showTop()) {
+  <button type="button" class="totop" (click)="scrollTop()" aria-label="Back to top">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+  </button>
+}
+
+<!-- ═══════════ Story pop-up ═══════════ -->
+@if (selected(); as s) {
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="story-title" (click)="onBackdrop($event)" (keydown)="keepFocus($event)">
+    <div class="modal__card">
+      <button type="button" class="modal__close" #closeButton aria-label="Close story" (click)="closeStory()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+
+      @if (s.beforePhotoUrl && s.afterPhotoUrl) {
+        <div class="compare" [style.--pos]="compare() + '%'">
+          <img class="compare__img" [src]="s.afterPhotoUrl" [alt]="s.firstName + ' after treatment'" />
+          <img class="compare__img compare__img--before" [src]="s.beforePhotoUrl" [alt]="s.firstName + ' before treatment'" />
+          <span class="compare__tag compare__tag--before" aria-hidden="true">Before</span>
+          <span class="compare__tag compare__tag--after" aria-hidden="true">After</span>
+          <span class="compare__line" aria-hidden="true"></span>
+          <span class="compare__knob" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/></svg>
+          </span>
+          <input
+            class="compare__range"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            [value]="compare()"
+            (input)="onCompare($event)"
+            aria-label="Drag to compare the before and after pictures"
+          />
+        </div>
+      } @else if (s.beforePhotoUrl || s.afterPhotoUrl) {
+        <div class="modal__photos">
+          @if (s.beforePhotoUrl) {
+            <figure><img [src]="s.beforePhotoUrl" [alt]="s.firstName + ' before treatment'" /><figcaption>Before</figcaption></figure>
+          }
+          @if (s.afterPhotoUrl) {
+            <figure><img [src]="s.afterPhotoUrl" [alt]="s.firstName + ' after treatment'" /><figcaption>After</figcaption></figure>
+          }
+        </div>
+      }
+
+      <div class="modal__body">
+        <span class="modal__district">{{ s.district }}</span>
+        <h2 id="story-title">{{ s.diagnosis }}</h2>
+        <p class="modal__who">{{ s.firstName }}, {{ ageLabel(s) }}</p>
+
+        <dl class="modal__facts">
+          <div><dt>Detected at</dt><dd>{{ s.detectedAt }}</dd></div>
+          @if (s.detectedBy) { <div><dt>Detected by</dt><dd>{{ s.detectedBy }}</dd></div> }
+          <div><dt>Published</dt><dd>{{ s.publishedAt | date: 'dd MMM yyyy' }}</dd></div>
+        </dl>
+
+        <h3>Treatment and recovery</h3>
+        @for (p of paragraphs(s); track $index) { <p>{{ p }}</p> }
+
+        <p class="modal__consent">Shared with the written consent of the patient or guardian.</p>
+      </div>
+    </div>
+  </div>
+}

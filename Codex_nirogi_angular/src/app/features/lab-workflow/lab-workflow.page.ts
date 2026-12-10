@@ -49,6 +49,7 @@ export class LabWorkflowPage {
   readonly loadingTests = signal(false);
   readonly message = signal('');
   readonly loadedTests = signal<LabTestRecord[]>([]);
+  readonly resultsReadOnly = signal(false);
 
   /** Emitting on this subject re-fetches the pending queue from the server. */
   private readonly refreshQueue$ = new Subject<void>();
@@ -123,14 +124,34 @@ export class LabWorkflowPage {
     this.message.set('');
     this.loadedTests.set([]);
     this.resultRows.clear();
+    this.resultsReadOnly.set(false);
 
     this.labService
       .testsByReference(referenceId)
       .pipe(finalize(() => this.loadingTests.set(false)))
       .subscribe({
-        next: (tests) => {
+        next: ({ tests, orderStatus }) => {
           this.loadedTests.set(tests);
-          tests.forEach((test) => this.resultRows.push(this.createResultGroup(test.testCode, test.normalRange ?? '')));
+
+          const alreadyCompleted = orderStatus === 'COMPLETED';
+
+          tests.forEach((test) => {
+            const group = this.createResultGroup(test.testCode, test.normalRange ?? '');
+            if (alreadyCompleted && test.resultValue) {
+              group.patchValue({
+                resultValue: test.resultValue,
+                normalRange: test.normalRange ?? '',
+                remarks: test.remarks ?? '',
+              });
+            }
+            this.resultRows.push(group);
+          });
+
+          if (alreadyCompleted) {
+            this.resultsReadOnly.set(true);
+            this.message.set('Lab results have already been submitted for this reference ID.');
+          }
+
           if (!tests.length) {
             this.message.set('No lab tests found for this reference ID.');
           }

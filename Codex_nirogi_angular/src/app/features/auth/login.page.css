@@ -26,7 +26,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 10px 32px;
-  background: linear-gradient(135deg, #0b2a4a 0%, #124a7c 100%);
+  background: linear-gradient(135deg, #0B2E50 0%, #10426F 100%);
   color: #ffffff;
   z-index: 2;
 }
@@ -97,7 +97,7 @@
   flex-direction: column;
   padding: 40px 48px 0;
   color: #ffffff;
-  background: linear-gradient(145deg, #0b2a4a 0%, #124a7c 55%, #0f6a7d 100%);
+  background: linear-gradient(145deg, #0B2E50 0%, #10426F 55%, #105C71 100%);
 }
 
 /* subtle radial overlays */
@@ -112,7 +112,7 @@
   height: 420px;
   top: -80px;
   left: -120px;
-  background: radial-gradient(circle, rgb(18 74 124 / 0.5) 0%, transparent 70%);
+  background: radial-gradient(circle, rgb(16 66 111 / 0.5) 0%, transparent 70%);
 }
 
 .hero-blob--2 {
@@ -120,7 +120,7 @@
   height: 360px;
   bottom: 10%;
   right: -100px;
-  background: radial-gradient(circle, rgb(15 106 125 / 0.35) 0%, transparent 70%);
+  background: radial-gradient(circle, rgb(22 86 120 / 0.35) 0%, transparent 70%);
 }
 
 /* hero content stacking */
@@ -160,7 +160,7 @@
 
 .pulse-line {
   fill: none;
-  stroke: #7be0d4;
+  stroke: #7CBFD6;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -200,8 +200,8 @@
   padding: 36px 32px 32px;
   background: #ffffff;
   border-radius: 16px;
-  border-top: 5px solid #e8781f;
-  box-shadow: 0 18px 50px rgb(11 42 74 / 0.14);
+  border-top: 5px solid #105C71;
+  box-shadow: 0 18px 50px rgb(16 66 111 / 0.14);
   animation: fade-up 0.7s ease 0.15s both;
 }
 
@@ -221,7 +221,7 @@
   margin: 0 0 4px;
   font-size: 1.65rem;
   font-weight: 700;
-  color: #0b2a4a;
+  color: #0B2E50;
 }
 
 .card-hint {
@@ -266,7 +266,7 @@ form {
   padding: 22px 44px 6px 14px;
   border: 1.5px solid #d1d5db;
   border-radius: 10px;
-  color: #0b2a4a;
+  color: #0B2E50;
   background: #f9fafb;
   font: inherit;
   font-size: 0.98rem;
@@ -292,13 +292,13 @@ form {
   top: 12px;
   transform: translateY(0);
   font-size: 0.72rem;
-  color: #124a7c;
+  color: #10426F;
   font-weight: 600;
 }
 
 .input-wrap input:focus {
-  border-color: #124a7c;
-  box-shadow: 0 0 0 3px rgb(18 74 124 / 0.1);
+  border-color: #10426F;
+  box-shadow: 0 0 0 3px rgb(14 85 80 / 0.1);
   background: #ffffff;
   outline: 0;
 }
@@ -351,14 +351,14 @@ form {
   border: 0;
   border-radius: 10px;
   color: #ffffff;
-  background: linear-gradient(135deg, #2db5a3 0%, #1a9e8f 50%, #148a7d 100%);
+  background: linear-gradient(135deg, #3D7680 0%, #165678 50%, #10426F 100%);
   font: inherit;
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
   box-shadow:
-    0 6px 20px rgb(26 158 143 / 0.3),
+    0 6px 20px rgb(16 66 111 / 0.3),
     inset 0 1px 0 rgb(255 255 255 / 0.18);
   transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
@@ -366,14 +366,14 @@ form {
 .btn-signin:hover:not(:disabled) {
   filter: brightness(1.08);
   box-shadow:
-    0 8px 28px rgb(26 158 143 / 0.38),
+    0 8px 28px rgb(16 66 111 / 0.38),
     inset 0 1px 0 rgb(255 255 255 / 0.18);
   transform: translateY(-2px);
 }
 
 .btn-signin:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 2px 8px rgb(26 158 143 / 0.25);
+  box-shadow: 0 2px 8px rgb(16 66 111 / 0.25);
 }
 
 .btn-signin:disabled {

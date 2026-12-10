@@ -41,4 +41,5 @@ export class LoginPage {
         this.errorMessage.set(error.error?.message ?? 'Invalid username or password.'),
     });
   }
+
 }

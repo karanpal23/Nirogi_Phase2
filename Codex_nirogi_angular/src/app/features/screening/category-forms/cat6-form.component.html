@@ -1,7 +1,7 @@
 <form class="category-form" [formGroup]="form">
   @for (section of definition.sections; track section.sectionName) {
     <div class="section-accordion">
-      <button type="button" class="section-header" (click)="toggleSection(section.sectionName)">
+      <button type="button" class="section-header" [class.is-open]="openSections().has(section.sectionName)" (click)="toggleSection(section.sectionName)">
         <span>{{ section.sectionName }}</span>
         <span class="section-chevron">{{ openSections().has(section.sectionName) ? '∧' : '∨' }}</span>
       </button>
@@ -12,6 +12,7 @@
           }
           <div class="field-grid">
             @for (field of section.fields; track field) {
+              @if (isFieldVisible(section.sectionName, field)) {
               <div class="field" [class.field--lab-pending]="disabledFields().has(field)">
                 <div class="field-label-row">
                   @if (getLabTestForField(field); as labTest) {
@@ -70,7 +71,7 @@
                   } @else {
                     <select [formControlName]="field">
                       <option value="">Select an option</option>
-                      @for (opt of cfg.options; track opt) {
+                      @for (opt of selectOptions(field); track opt) {
                         <option [value]="opt">{{ opt }}</option>
                       }
                     </select>
@@ -93,6 +94,7 @@
                   <span class="lab-pending-tag">Pending Lab</span>
                 }
               </div>
+              }
             }
           </div>
         </fieldset>

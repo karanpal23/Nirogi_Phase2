@@ -6,6 +6,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    title: 'NIROGI Haryana | Free health check-up for families and senior citizens',
     loadComponent: () => import('./features/public/home.page').then((m) => m.HomePage),
   },
   {
@@ -79,7 +80,7 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         loadComponent: () =>
           import('./features/success-stories/success-stories.page').then((m) => m.SuccessStoriesPage),
-        data: { roles: ['ADMIN', 'NODAL_OFFICER'] },
+        data: { roles: ['SUPERADMIN', 'NODAL_OFFICER'] },
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

@@ -20,6 +20,7 @@ import { ScreeningService } from '../../core/services/screening.service';
 import {
   CATEGORY_FORM_DEFINITIONS,
   CategoryFormSection,
+  REFER_SUB_FIELDS,
   screeningDataViewToPayload,
 } from '../screening/category-forms/category-form-fields';
 import {
@@ -123,7 +124,7 @@ export class BeneficiarySearchPage {
 
   /**
    * Converts the loaded ScreeningDataView into labeled sections ready for
-   * display. Only sections/fields that have a non-empty value are included.
+   * display. All fields are shown; empty values display as "NA".
    */
   readonly reportSections = computed((): ReportSection[] => {
     const data = this.reportData();
@@ -134,16 +135,25 @@ export class BeneficiarySearchPage {
     if (!definition) return [];
 
     return definition.sections
-      .map((section: CategoryFormSection) => ({
-        sectionName: section.sectionName,
-        fields: section.fields
-          .map((fieldLabel: string) => ({
-            label: fieldLabel,
-            value: getFieldValue(payload, section.sectionName, fieldLabel),
-          }))
-          .filter((f: ReportField) => f.value.trim() !== ''),
-      }))
-      .filter((s: ReportSection) => s.fields.length > 0);
+      .map((section: CategoryFormSection) => {
+        const needForRefer = getFieldValue(payload, section.sectionName, 'Need for refer');
+        const hideReferSubs = needForRefer !== 'Yes';
+        const reasonForRefer = getFieldValue(payload, section.sectionName, 'Reason for refer');
+
+        return {
+          sectionName: section.sectionName,
+          fields: section.fields
+            .filter((fieldLabel: string) => {
+              if (hideReferSubs && REFER_SUB_FIELDS.has(fieldLabel)) return false;
+              if (fieldLabel === 'Reason for refer (other)' && reasonForRefer !== 'Other') return false;
+              return true;
+            })
+            .map((fieldLabel: string) => {
+              const raw = getFieldValue(payload, section.sectionName, fieldLabel);
+              return { label: fieldLabel, value: raw || 'NA' };
+            }),
+        };
+      });
   });
 
   // ── Master data ───────────────────────────────────────────────────────────
@@ -257,50 +267,55 @@ export class BeneficiarySearchPage {
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
           font-family: Arial, sans-serif;
-          font-size: 11.5px;
+          font-size: 9.5px;
           color: #111;
-          padding: 24px;
-          line-height: 1.5;
+          padding: 12px 16px;
+          line-height: 1.35;
         }
-        .rpt-header { border-bottom: 2px solid #333; padding-bottom: 12px; margin-bottom: 18px; }
-        .rpt-header h1 { font-size: 17px; margin-bottom: 4px; }
-        .rpt-header p { color: #555; font-size: 11px; margin-top: 2px; }
-        .rpt-org { font-size: 10px; color: #888; margin-bottom: 6px; letter-spacing: 0.5px; }
-        .rpt-section { margin-bottom: 18px; page-break-inside: avoid; }
-        .rpt-section h3 {
-          font-size: 12px;
+        .rpt-header { border-bottom: 2px solid #333; padding-bottom: 6px; margin-bottom: 10px; }
+        .rpt-header h1 { font-size: 14px; margin-bottom: 2px; }
+        .rpt-header p { color: #555; font-size: 9px; margin-top: 1px; }
+        .rpt-org { font-size: 8px; color: #888; margin-bottom: 4px; letter-spacing: 0.5px; }
+        .rpt-sections-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 6px 14px;
+        }
+        .rpt-section { break-inside: avoid; }
+        .rpt-section-title {
+          font-size: 8.5px;
           font-weight: bold;
           background: #f2f2f2;
-          border-left: 4px solid #555;
-          padding: 4px 8px;
-          margin-bottom: 8px;
+          border-left: 3px solid #555;
+          padding: 2px 6px;
+          margin-bottom: 3px;
           text-transform: uppercase;
           letter-spacing: 0.3px;
         }
         .rpt-field {
           display: grid;
-          grid-template-columns: 220px 1fr;
-          gap: 3px 12px;
-          padding: 4px 8px;
+          grid-template-columns: 130px 1fr;
+          gap: 1px 6px;
+          padding: 1.5px 4px;
           border-bottom: 1px dotted #ddd;
         }
         .rpt-field:last-child { border-bottom: none; }
-        .rpt-label { color: #555; }
+        .rpt-label { color: #555; font-size: 8.5px; }
         .rpt-value { font-weight: 600; color: #111; }
+        .rpt-field--na .rpt-value { color: #bbb; font-weight: 400; font-style: italic; }
         .rpt-footer {
-          margin-top: 20px;
+          margin-top: 10px;
           border-top: 1px solid #bbb;
-          padding-top: 8px;
-          font-size: 10px;
+          padding-top: 4px;
+          font-size: 8px;
           color: #888;
         }
-        @page { margin: 1.5cm; }
+        @page { margin: 1cm; size: A4; }
       </style>
     </head><body>${el.innerHTML}</body></html>`);
 
     win.document.close();
     win.focus();
-    // Small delay so the browser fully parses the content before printing
     setTimeout(() => {
       win.print();
       win.close();

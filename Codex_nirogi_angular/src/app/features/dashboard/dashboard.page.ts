@@ -411,30 +411,12 @@ export class DashboardPage {
     this.pendingLabRows().reduce((sum, row) => sum + (row.count || 0), 0),
   );
 
-  readonly doctorList = computed(() => this.summary()?.doctorProductivity ?? []);
-  /** Completed vs pending-lab split per doctor, as a 2-segment part-to-whole bar. */
-  readonly doctorRows = computed(() =>
-    this.doctorList()
-      .slice(0, ROW_CAP)
-      .map((doctor) => {
-        const total = doctor.completed + doctor.pendingLab;
-        return {
-          ...doctor,
-          total,
-          completedPct: total > 0 ? (doctor.completed / total) * 100 : 0,
-          pendingPct: total > 0 ? (doctor.pendingLab / total) * 100 : 0,
-        };
-      }),
-  );
-  readonly doctorOverflow = computed(() => Math.max(this.doctorList().length - ROW_CAP, 0));
-
   /* ===================== Per-panel view mode + CSV download ===================== */
 
   readonly pipelineView = signal<SectionView>('chart');
   readonly districtCatView = signal<SectionView>('chart');
   readonly pendingLabView = signal<SectionView>('chart');
   readonly diseaseView = signal<SectionView>('chart');
-  readonly doctorView = signal<SectionView>('chart');
 
   private scopeSlug(): string {
     const label = this.beneficiaryScopeLabel() ?? 'all';
@@ -484,11 +466,4 @@ export class DashboardPage {
     );
   }
 
-  downloadDoctors(): void {
-    downloadCsv(
-      `doctor-productivity-${this.scopeSlug()}.csv`,
-      ['Doctor', 'Completed', 'Pending lab'],
-      this.doctorList().map((row) => [row.doctorName, row.completed, row.pendingLab]),
-    );
-  }
 }

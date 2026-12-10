@@ -94,15 +94,15 @@
             </label>
             <label class="field">
               <span>Result value</span>
-              <input formControlName="resultValue" />
+              <input formControlName="resultValue" [readonly]="resultsReadOnly()" />
             </label>
             <label class="field">
               <span>Normal range</span>
-              <input formControlName="normalRange" />
+              <input formControlName="normalRange" [readonly]="resultsReadOnly()" />
             </label>
             <label class="field">
               <span>Remarks</span>
-              <input formControlName="remarks" />
+              <input formControlName="remarks" [readonly]="resultsReadOnly()" />
             </label>
           </div>
         } @empty {
@@ -117,16 +117,18 @@
         <p class="alert">{{ message() }}</p>
       }
 
-      <div class="button-row">
-        <button
-          type="submit"
-          class="primary-button"
-          [disabled]="form.invalid || !resultRows.length || saving()"
-          [attr.aria-busy]="saving() ? 'true' : null"
-        >
-          {{ saving() ? 'Submitting...' : 'Submit batch results' }}
-        </button>
-      </div>
+      @if (!resultsReadOnly()) {
+        <div class="button-row">
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="form.invalid || !resultRows.length || saving()"
+            [attr.aria-busy]="saving() ? 'true' : null"
+          >
+            {{ saving() ? 'Submitting...' : 'Submit batch results' }}
+          </button>
+        </div>
+      }
     </form>
   </article>
 </section>

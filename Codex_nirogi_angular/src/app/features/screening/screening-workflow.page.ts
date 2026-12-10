@@ -10,8 +10,8 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, finalize, map, of, startWith, switchMap } from 'rxjs';
 
@@ -43,7 +43,7 @@ const CATEGORY_LOADERS: Record<ScreeningCategory, () => Promise<Type<CategoryFor
 @Component({
   selector: 'app-screening-workflow-page',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [DatePipe],
   templateUrl: './screening-workflow.page.html',
   styleUrl: './screening-workflow.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,8 +86,6 @@ export class ScreeningWorkflowPage {
   private readonly authDistrictId = this.auth.currentUser()?.districtId ?? null;
   private readonly authFacilityId = this.auth.currentUser()?.facilityId ?? null;
 
-  /** True when the logged-in doctor has a pre-assigned district and facility. */
-  readonly hasPreconfiguredFacility = !!(this.authDistrictId && this.authFacilityId);
 
   // ── Reactive form ────────────────────────────────────────────────────────
   readonly form = this.fb.group({
@@ -129,6 +127,7 @@ export class ScreeningWorkflowPage {
   readonly categoryPayload = signal<CategoryFormPayload | null>(null);
   readonly showBeneficiaryGuard = signal(!this.memberId);
   readonly today = new Date();
+  private sectionOpenedSubscription?: { unsubscribe(): void };
 
   @ViewChild('categoryHost', { read: ViewContainerRef })
   set categoryHost(host: ViewContainerRef) {
@@ -136,16 +135,14 @@ export class ScreeningWorkflowPage {
     this.loadCategory(this.selectedCategory);
   }
 
-  constructor() {
-    this.form.controls.districtId.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.form.controls.facilityId.setValue(null));
-  }
+  constructor() {}
 
   // ── Actions ──────────────────────────────────────────────────────────────
 
   toggleDetails(): void {
-    this.detailsOpen.update((v) => !v);
+    const willOpen = !this.detailsOpen();
+    this.detailsOpen.set(willOpen);
+    if (willOpen) this.componentRef?.instance.closeAllSections();
   }
 
   goToBeneficiaries(): void {
@@ -225,6 +222,7 @@ export class ScreeningWorkflowPage {
 
     this.payloadSubscription?.unsubscribe();
     this.labTestsSubscription?.unsubscribe();
+    this.sectionOpenedSubscription?.unsubscribe();
     this.componentRef?.destroy();
     this.host.clear();
 
@@ -244,6 +242,10 @@ export class ScreeningWorkflowPage {
 
     this.labTestsSubscription = this.componentRef.instance.labTestsChange.subscribe((tests) =>
       this.selectedTests.set(new Set(tests)),
+    );
+
+    this.sectionOpenedSubscription = this.componentRef.instance.sectionOpened.subscribe(() =>
+      this.detailsOpen.set(false),
     );
   }
 }

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -119,6 +120,8 @@ public class DashboardAggregator {
                     .build());
         }
 
+        List<DashboardSummaryDTO.DailyTrend> dailyTrend = buildDailyTrend(districtId, doctorId);
+
         return DashboardSummaryDTO.builder()
                 .pipelineByIncome(incomePipeline(districtId, doctorId))
                 .totalScreenings(total)
@@ -133,6 +136,7 @@ public class DashboardAggregator {
                 .pendingLabByDistrict(pendingLabByDistrict)
                 .diseaseStats(diseases)
                 .doctorProductivity(doctors)
+                .dailyTrend(dailyTrend)
                 .generatedAt(Instant.now().toString())
                 .build();
     }
@@ -174,6 +178,28 @@ public class DashboardAggregator {
                 .categoryCounts(counts)
                 .total(0L)
                 .build();
+    }
+
+    /**
+     * Builds the last-30-day daily screening trend, zero-filling days with no screenings
+     * so the frontend always gets exactly 30 data points.
+     */
+    private List<DashboardSummaryDTO.DailyTrend> buildDailyTrend(Long districtId, Long doctorId) {
+        LocalDate today = LocalDate.now();
+        LocalDateTime since = today.minusDays(29).atStartOfDay();
+
+        Map<String, Long> byDay = new LinkedHashMap<>();
+        for (DashboardProjections.DailyTrendView row : repository.dailyTrend(since, districtId, doctorId)) {
+            byDay.put(row.getDay(), row.getCount());
+        }
+
+        List<DashboardSummaryDTO.DailyTrend> trend = new ArrayList<>(30);
+        for (int i = 29; i >= 0; i--) {
+            String day = today.minusDays(i).toString();
+            long count = byDay.getOrDefault(day, 0L);
+            trend.add(DashboardSummaryDTO.DailyTrend.builder().date(day).count(count).build());
+        }
+        return trend;
     }
 
     /**

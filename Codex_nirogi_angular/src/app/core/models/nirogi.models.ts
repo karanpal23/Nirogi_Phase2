@@ -310,24 +310,55 @@ export const SCREENING_CATEGORIES: Array<{ value: ScreeningCategory; label: stri
 
 export const USER_ROLES: UserRole[] = ['SUPERADMIN', 'ADMIN', 'DOCTOR', 'NODAL_OFFICER'];
 
-// ---- Success Stories ----
-export type StoryStatus = 'PENDING' | 'PUBLISHED' | 'REJECTED';
+/* ───────── Success stories ───────── */
+
+export type StoryStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type StoryAgeUnit = 'MONTHS' | 'YEARS';
 
 export interface PublicSuccessStory {
   id: number;
-  beneficiaryFirstName: string;
+  firstName: string;
   age: number;
-  ageUnit: string;
-  districtName: string;
+  ageUnit: StoryAgeUnit;
+  district: string;
+  diagnosis: string;
+  detectedAt: string;
+  detectedBy?: string | null;
+  treatment: string;
+  beforePhotoUrl?: string | null;
+  afterPhotoUrl?: string | null;
+  publishedAt: string;
+}
+
+export interface SuccessStoryDraft {
+  beneficiaryName: string;
+  fatherName: string;
+  age: number;
+  ageUnit: StoryAgeUnit;
+  mobile: string;
+  pppNo: string;
   diagnosis: string;
   detectedAt: string;
   detectedBy: string;
   treatment: string;
-  beforeImageUrl: string | null;
-  afterImageUrl: string | null;
-  publishedAt: string;
+  consentGiven: boolean;
 }
 
+export interface SuccessStory extends SuccessStoryDraft {
+  id: number;
+  status: StoryStatus;
+  district: string;
+  beforePhotoUrl?: string | null;
+  afterPhotoUrl?: string | null;
+  submittedBy: string;
+  submittedAt: string;
+  publishedAt?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+}
+
+/** Backend response shape (before mapping). */
 export interface SuccessStoryResponse {
   id: number;
   beneficiaryName: string;
@@ -345,7 +376,7 @@ export interface SuccessStoryResponse {
   consentGiven: boolean;
   beforeImageUrl: string | null;
   afterImageUrl: string | null;
-  status: StoryStatus;
+  status: string;
   rejectionReason: string | null;
   submittedBy: number;
   submittedAt: string;
@@ -355,6 +386,7 @@ export interface SuccessStoryResponse {
   resubmitted: boolean;
 }
 
+/** Backend list item shape (before mapping). */
 export interface SuccessStoryListItem {
   id: number;
   beneficiaryName: string;
@@ -362,7 +394,7 @@ export interface SuccessStoryListItem {
   ageUnit: string;
   districtName: string;
   diagnosis: string;
-  status: StoryStatus;
+  status: string;
   rejectionReason: string | null;
   afterImageUrl: string | null;
   submittedAt: string;

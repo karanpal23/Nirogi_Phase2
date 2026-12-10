@@ -76,6 +76,9 @@ public class DashboardSummaryDTO {
     private List<DiseaseStat> diseaseStats;
     private List<DoctorProductivity> doctorProductivity;
 
+    /** Daily screening counts for the last 30 days, ordered by date ascending. */
+    private List<DailyTrend> dailyTrend;
+
     /** ISO-8601 instant the snapshot was computed (or served from cache). */
     private String generatedAt;
 
@@ -132,6 +135,17 @@ public class DashboardSummaryDTO {
         private String doctorName;
         private long completed;
         private long pendingLab;
+    }
+
+    @Getter
+    @Setter
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class DailyTrend {
+        /** Date string yyyy-MM-dd. */
+        private String date;
+        private long count;
     }
 
     /**

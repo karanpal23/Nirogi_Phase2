@@ -40,13 +40,15 @@ const EMPTY_SUMMARY: DashboardSummary = {
 export class DashboardService {
   private readonly http = inject(HttpClient);
 
-  /**
-   * Returns a fresh observable each call so the dashboard always reflects
-   * the latest data when the component mounts (no shareReplay caching).
-   */
-  getSummary(): Observable<DashboardSummary> {
+  getSummary(filters?: { period?: string; from?: string; to?: string }): Observable<DashboardSummary> {
+    let params = new HttpParams();
+    if (filters?.period && filters.period !== 'all') {
+      params = params.set('period', filters.period);
+    }
+    if (filters?.from) params = params.set('from', filters.from);
+    if (filters?.to) params = params.set('to', filters.to);
     return this.http
-      .get<DashboardSummary>(apiUrl('/dashboard/summary'))
+      .get<DashboardSummary>(apiUrl('/dashboard/summary'), { params })
       .pipe(catchError(() => of(EMPTY_SUMMARY)));
   }
 

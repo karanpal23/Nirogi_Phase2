@@ -1,287 +1,285 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../core/auth/auth.service';
-import { SuccessStoryService } from '../../core/services/success-story.service';
 import {
-  MasterDataItem,
-  SuccessStoryListItem,
-  SuccessStoryResponse,
-  StoryStatus,
-} from '../../core/models/nirogi.models';
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+
+import { map } from 'rxjs';
+
+import { AuthService } from '../../core/auth/auth.service';
+import { MasterDataService } from '../../core/services/master-data.service';
+import { SuccessStoriesService } from '../../core/services/success-stories.service';
+import { StoryStatus, SuccessStory } from '../../core/models/nirogi.models';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { StatusChipComponent } from '../../shared/ui/status-chip.component';
+import {
+  AGE_UNIT_OPTIONS,
+  MAX_TREATMENT_WORDS,
+  MIN_TREATMENT_WORDS,
+  ageLabel,
+  excerpt,
+  firstNameOf,
+  indianMobile,
+  maxWords,
+  minWords,
+  noPersonalData,
+  photoProblem,
+  toneFor,
+} from './story-format';
 
 @Component({
   selector: 'app-success-stories',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [ReactiveFormsModule, DatePipe, PageHeaderComponent, StatusChipComponent],
   templateUrl: './success-stories.page.html',
   styleUrl: './success-stories.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SuccessStoriesPage implements OnInit {
-  private auth = inject(AuthService);
-  private storyService = inject(SuccessStoryService);
+export class SuccessStoriesPage {
+  private readonly api = inject(SuccessStoriesService);
+  private readonly auth = inject(AuthService);
+  private readonly master = inject(MasterDataService);
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
-  isAdmin = computed(() => this.auth.currentUser()?.role === 'ADMIN');
-  isNodalOfficer = computed(() => this.auth.currentUser()?.role === 'NODAL_OFFICER');
+  readonly ageLabel = ageLabel;
+  readonly excerpt = excerpt;
+  readonly firstNameOf = firstNameOf;
+  readonly toneFor = toneFor;
+  readonly ageUnits = AGE_UNIT_OPTIONS;
 
-  // Admin state
-  adminTab = signal<StoryStatus>('PENDING');
-  adminStories = signal<SuccessStoryListItem[]>([]);
-  adminPage = signal(0);
-  adminTotalPages = signal(0);
-  adminHasNext = signal(false);
-  pendingCount = signal(0);
+  readonly isReviewer = computed(() => this.auth.currentUser()?.role === 'SUPERADMIN');
+  readonly isAuthor = computed(() => this.auth.currentUser()?.role === 'NODAL_OFFICER');
+  readonly subtitle = computed(() => {
+    const user = this.auth.currentUser();
+    return user ? `${user.firstName} ${user.lastName} · ${user.districtName ?? ''}`.trim() : '';
+  });
 
-  // Nodal Officer state
-  myStories = signal<SuccessStoryListItem[]>([]);
-  myPage = signal(0);
-  myTotalPages = signal(0);
-  myHasNext = signal(false);
+  readonly banner = signal<{ ok: boolean; text: string } | null>(null);
+  readonly formOpen = signal(false);
+  readonly editingId = signal<number | null>(null);
+  readonly submitting = signal(false);
 
-  // Form state
-  showForm = signal(false);
-  editingStoryId = signal<number | null>(null);
-  submitting = signal(false);
-  formDistricts = signal<MasterDataItem[]>([]);
-  afterImageFile: File | null = null;
-  beforeImageFile: File | null = null;
+  readonly beforeFile = signal<File | null>(null);
+  readonly afterFile = signal<File | null>(null);
+  readonly beforePreview = signal<string | null>(null);
+  readonly afterPreview = signal<string | null>(null);
+  readonly beforeProblem = signal<string | null>(null);
+  readonly afterProblem = signal<string | null>(null);
 
-  formData = {
-    beneficiaryName: '',
-    fatherName: '',
-    age: 0,
-    ageUnit: 'years',
-    mobile: '',
-    pppNo: '',
-    districtId: null as number | null,
-    districtName: '',
-    diagnosis: '',
-    detectedAt: '',
-    detectedBy: '',
-    treatment: '',
-    consentGiven: false,
-  };
+  readonly myStories = signal<SuccessStory[]>([]);
 
-  // Reject modal
-  showRejectModal = signal(false);
-  rejectStoryId = signal<number | null>(null);
-  rejectReason = '';
+  readonly tab = signal<StoryStatus>('PENDING');
+  readonly lists = signal<Record<StoryStatus, SuccessStory[] | null>>({
+    PENDING: null,
+    APPROVED: null,
+    REJECTED: null,
+  });
 
-  // Detail modal
-  detailStory = signal<SuccessStoryResponse | null>(null);
+  readonly counts = computed(() => {
+    const l = this.lists();
+    return {
+      PENDING: l.PENDING?.length ?? 0,
+      APPROVED: l.APPROVED?.length ?? 0,
+      REJECTED: l.REJECTED?.length ?? 0,
+    };
+  });
 
-  ngOnInit(): void {
-    if (this.isAdmin()) {
-      this.loadAdminStories();
-      this.loadPendingCount();
+  readonly rejectId = signal<number | null>(null);
+  readonly rejectReason = signal('');
+
+  readonly form = this.fb.group({
+    beneficiaryName: ['', [Validators.required, Validators.maxLength(100), noPersonalData]],
+    fatherName: ['', [Validators.required, Validators.maxLength(100)]],
+    age: [0, [Validators.required, Validators.min(0), Validators.max(150)]],
+    ageUnit: ['YEARS' as 'YEARS' | 'MONTHS', Validators.required],
+    mobile: ['', [Validators.required, indianMobile]],
+    pppNo: ['', [Validators.required, Validators.pattern(/^\d[A-Za-z]{3}\d{4}$/)]],
+    diagnosis: ['', [Validators.required, Validators.maxLength(200)]],
+    detectedAt: ['', Validators.required],
+    detectedBy: ['', Validators.required],
+    treatment: ['', [Validators.required, minWords(MIN_TREATMENT_WORDS), maxWords(MAX_TREATMENT_WORDS), noPersonalData]],
+    consentGiven: [false, Validators.requiredTrue],
+  });
+
+  readonly districts = signal<{ id: number; name: string }[]>([]);
+
+  constructor() {
+    this.reload();
+    this.master.getAll().pipe(map((r) => r.districts), takeUntilDestroyed()).subscribe((d) => this.districts.set(d));
+  }
+
+  reload(): void {
+    if (this.isAuthor()) {
+      this.api.mine().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((s) => this.myStories.set(s));
     }
-    if (this.isNodalOfficer()) {
-      this.loadMyStories();
-    }
-    this.loadFormDistricts();
-  }
-
-  // ---- Admin Methods ----
-  setAdminTab(tab: StoryStatus): void {
-    this.adminTab.set(tab);
-    this.adminPage.set(0);
-    this.loadAdminStories();
-  }
-
-  loadAdminStories(): void {
-    this.storyService.getStoriesByStatus(this.adminTab(), this.adminPage(), 10).subscribe({
-      next: (res) => {
-        this.adminStories.set(res.content);
-        this.adminTotalPages.set(res.totalPages);
-        this.adminHasNext.set(res.hasNext);
-      },
-    });
-  }
-
-  loadPendingCount(): void {
-    this.storyService.getCountByStatus('PENDING').subscribe({
-      next: (c) => this.pendingCount.set(c),
-    });
-  }
-
-  setAdminPage(page: number): void {
-    this.adminPage.set(page);
-    this.loadAdminStories();
-  }
-
-  approveStory(storyId: number): void {
-    this.storyService.reviewStory({ storyId, action: 'APPROVE' }).subscribe({
-      next: () => {
-        this.loadAdminStories();
-        this.loadPendingCount();
-      },
-    });
-  }
-
-  openRejectModal(storyId: number): void {
-    this.rejectStoryId.set(storyId);
-    this.rejectReason = '';
-    this.showRejectModal.set(true);
-  }
-
-  closeRejectModal(): void {
-    this.showRejectModal.set(false);
-    this.rejectStoryId.set(null);
-  }
-
-  confirmReject(): void {
-    const id = this.rejectStoryId();
-    if (!id || !this.rejectReason.trim()) return;
-    this.storyService.reviewStory({ storyId: id, action: 'REJECT', rejectionReason: this.rejectReason.trim() }).subscribe({
-      next: () => {
-        this.closeRejectModal();
-        this.loadAdminStories();
-        this.loadPendingCount();
-      },
-    });
-  }
-
-  // ---- Nodal Officer Methods ----
-  loadMyStories(): void {
-    this.storyService.getMyStories(this.myPage(), 10).subscribe({
-      next: (res) => {
-        this.myStories.set(res.content);
-        this.myTotalPages.set(res.totalPages);
-        this.myHasNext.set(res.hasNext);
-      },
-    });
-  }
-
-  setMyPage(page: number): void {
-    this.myPage.set(page);
-    this.loadMyStories();
-  }
-
-  openSubmitForm(): void {
-    this.editingStoryId.set(null);
-    this.resetFormData();
-    this.showForm.set(true);
-  }
-
-  editStory(storyId: number): void {
-    this.storyService.getStoryById(storyId).subscribe({
-      next: (story) => {
-        this.editingStoryId.set(storyId);
-        this.formData = {
-          beneficiaryName: story.beneficiaryName,
-          fatherName: story.fatherName,
-          age: story.age,
-          ageUnit: story.ageUnit || 'years',
-          mobile: story.mobile,
-          pppNo: story.pppNo,
-          districtId: story.districtId,
-          districtName: story.districtName,
-          diagnosis: story.diagnosis,
-          detectedAt: story.detectedAt,
-          detectedBy: story.detectedBy,
-          treatment: story.treatment,
-          consentGiven: story.consentGiven,
-        };
-        this.showForm.set(true);
-      },
-    });
-  }
-
-  closeForm(): void {
-    this.showForm.set(false);
-    this.editingStoryId.set(null);
-  }
-
-  onAfterImageSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.afterImageFile = input.files?.[0] || null;
-  }
-
-  onBeforeImageSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.beforeImageFile = input.files?.[0] || null;
-  }
-
-  onFormDistrictChange(): void {
-    const dist = this.formDistricts().find((d) => d.id === this.formData.districtId);
-    if (dist) {
-      this.formData.districtName = dist.name;
+    if (this.isReviewer()) {
+      this.loadReviewLists();
     }
   }
 
-  submitForm(): void {
-    if (!this.formData.consentGiven) {
-      alert('Patient consent is required.');
-      return;
+  private loadReviewLists(): void {
+    for (const status of ['PENDING', 'APPROVED', 'REJECTED'] as StoryStatus[]) {
+      this.api
+        .listByStatus(status)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((rows) =>
+          this.lists.update((prev) => ({ ...prev, [status]: rows })),
+        );
     }
-    if (!this.editingStoryId() && !this.afterImageFile) {
-      alert('After treatment image is required.');
-      return;
+  }
+
+  setTab(t: StoryStatus): void {
+    this.tab.set(t);
+  }
+
+  openNew(): void {
+    this.resetForm();
+    this.editingId.set(null);
+    this.formOpen.set(true);
+  }
+
+  startEdit(story: SuccessStory): void {
+    this.editingId.set(story.id);
+    this.form.patchValue({
+      beneficiaryName: story.beneficiaryName,
+      fatherName: story.fatherName,
+      age: story.age,
+      ageUnit: story.ageUnit,
+      mobile: story.mobile,
+      pppNo: story.pppNo,
+      diagnosis: story.diagnosis,
+      detectedAt: story.detectedAt,
+      detectedBy: story.detectedBy,
+      treatment: story.treatment,
+      consentGiven: story.consentGiven,
+    });
+    this.formOpen.set(true);
+  }
+
+  cancelForm(): void {
+    this.formOpen.set(false);
+    this.resetForm();
+  }
+
+  private resetForm(): void {
+    this.form.reset();
+    this.clearPhoto('before');
+    this.clearPhoto('after');
+  }
+
+  onPhoto(which: 'before' | 'after', event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    if (!file) return;
+    const problem = photoProblem(file);
+    if (which === 'before') {
+      this.beforeProblem.set(problem);
+      if (problem) return;
+      this.beforeFile.set(file);
+      this.beforePreview.set(URL.createObjectURL(file));
+    } else {
+      this.afterProblem.set(problem);
+      if (problem) return;
+      this.afterFile.set(file);
+      this.afterPreview.set(URL.createObjectURL(file));
     }
+  }
+
+  clearPhoto(which: 'before' | 'after'): void {
+    if (which === 'before') {
+      if (this.beforePreview()) URL.revokeObjectURL(this.beforePreview()!);
+      this.beforeFile.set(null);
+      this.beforePreview.set(null);
+      this.beforeProblem.set(null);
+    } else {
+      if (this.afterPreview()) URL.revokeObjectURL(this.afterPreview()!);
+      this.afterFile.set(null);
+      this.afterPreview.set(null);
+      this.afterProblem.set(null);
+    }
+  }
+
+  submit(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
 
     this.submitting.set(true);
-    const fd = new FormData();
-    fd.append('story', new Blob([JSON.stringify(this.formData)], { type: 'application/json' }));
-    if (this.afterImageFile) {
-      fd.append('afterImage', this.afterImageFile);
-    }
-    if (this.beforeImageFile) {
-      fd.append('beforeImage', this.beforeImageFile);
-    }
+    const draft = this.form.getRawValue();
+    const photos = { before: this.beforeFile(), after: this.afterFile() };
 
-    const request$ = this.editingStoryId()
-      ? this.storyService.updateStory(this.editingStoryId()!, fd)
-      : this.storyService.submitStory(fd);
+    const op$ = this.editingId()
+      ? this.api.update(this.editingId()!, draft, photos)
+      : this.api.create(draft, photos);
 
-    request$.subscribe({
+    op$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.closeForm();
-        this.loadMyStories();
+        this.formOpen.set(false);
+        this.resetForm();
+        this.showBanner(true, this.editingId() ? 'Story resubmitted.' : 'Story submitted for review.');
+        this.reload();
       },
       error: (err) => {
         this.submitting.set(false);
-        const msg = err?.error?.message || 'Failed to submit. Please try again.';
-        alert(msg);
+        this.showBanner(false, err?.error?.message ?? 'Could not submit. Please try again.');
       },
     });
   }
 
-  // ---- Shared ----
-  loadFormDistricts(): void {
-    this.storyService.getDistricts().subscribe({
-      next: (d) => this.formDistricts.set(d),
+  approve(id: number): void {
+    this.api.approve(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (story) => {
+        this.moveStory(id, 'PENDING', 'APPROVED', story);
+        this.showBanner(true, 'Story approved and published.');
+      },
+      error: () => this.showBanner(false, 'Could not approve. Please try again.'),
     });
   }
 
-  viewDetail(storyId: number): void {
-    this.storyService.getStoryById(storyId).subscribe({
-      next: (story) => this.detailStory.set(story),
+  startReject(id: number): void {
+    this.rejectId.set(id);
+    this.rejectReason.set('');
+  }
+
+  cancelReject(): void {
+    this.rejectId.set(null);
+  }
+
+  confirmReject(): void {
+    const id = this.rejectId();
+    const reason = this.rejectReason().trim();
+    if (!id || !reason) return;
+
+    this.api.reject(id, reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (story) => {
+        this.rejectId.set(null);
+        this.moveStory(id, 'PENDING', 'REJECTED', story);
+        this.showBanner(true, 'Story rejected.');
+      },
+      error: () => this.showBanner(false, 'Could not reject. Please try again.'),
     });
   }
 
-  closeDetail(): void {
-    this.detailStory.set(null);
+  private moveStory(id: number, from: StoryStatus, to: StoryStatus, updated: SuccessStory): void {
+    this.lists.update((prev) => ({
+      ...prev,
+      [from]: (prev[from] ?? []).filter((s) => s.id !== id),
+      [to]: [updated, ...(prev[to] ?? [])],
+    }));
   }
 
-  private resetFormData(): void {
-    this.formData = {
-      beneficiaryName: '',
-      fatherName: '',
-      age: 0,
-      ageUnit: 'years',
-      mobile: '',
-      pppNo: '',
-      districtId: null,
-      districtName: '',
-      diagnosis: '',
-      detectedAt: '',
-      detectedBy: '',
-      treatment: '',
-      consentGiven: false,
-    };
-    this.afterImageFile = null;
-    this.beforeImageFile = null;
+  private showBanner(ok: boolean, text: string): void {
+    this.banner.set({ ok, text });
+    setTimeout(() => this.banner.set(null), 5000);
+  }
+
+  statusTone(status: StoryStatus): 'success' | 'warning' | 'danger' {
+    return status === 'APPROVED' ? 'success' : status === 'REJECTED' ? 'danger' : 'warning';
   }
 }

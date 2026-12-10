@@ -51,6 +51,12 @@ public final class DashboardProjections {
         long getCount();
     }
 
+    /** One row per day with the screening count for that day. */
+    public interface DailyTrendView {
+        String getDay();
+        long getCount();
+    }
+
     /**
      * One row per PPP income band with the full screening pipeline for that band.
      * {@code band} is UPTO_1_8L | ABOVE_1_8_TO_3L | ABOVE_3L | UNKNOWN (no income on

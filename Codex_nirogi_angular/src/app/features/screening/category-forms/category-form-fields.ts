@@ -32,7 +32,18 @@ export const DIAGNOSIS_OPTIONS = [
 
 export const NATIONAL_HEALTH_PROGRAM_OPTIONS = ['NPCDCS', 'RBSK', 'RKSK', 'NTEP', 'NLEP', 'NACP', 'NVHCP', 'AMH'];
 
-export const REASON_FOR_REFER_OPTIONS = ['For detailed evaluation', 'For treatment', 'Specialist consultation'];
+export const REASON_FOR_REFER_OPTIONS = ['For detailed evaluation', 'For treatment', 'Specialist consultation', 'Other'];
+
+export const FACILITY_TYPE_CODE_OPTIONS = ['PHC', 'CHC', 'SDH', 'DH', 'Civil Hospital', 'Medical College', 'Polyclinic'];
+
+export const REFER_SUB_FIELDS = new Set([
+  'National health programs',
+  'Refer district',
+  'Refer facility type',
+  'Refer facility name',
+  'Reason for refer',
+  'Reason for refer (other)',
+]);
 
 export const DIAGNOSIS_STATUS_OPTIONS = ['Already Known', 'New'];
 
@@ -65,6 +76,9 @@ export interface SelectFieldConfig {
 
 export type FieldConfig = MultiSelectFieldConfig | SelectFieldConfig;
 
+const YES_NO: SelectFieldConfig = { kind: 'select', options: ['No', 'Yes'] };
+const YES_NO_REV: SelectFieldConfig = { kind: 'select', options: ['Yes', 'No'] };
+
 /** Drives special rendering (checkboxes / dropdowns) for specific field names, shared by every category. */
 export const FIELD_CONFIG: Record<string, FieldConfig> = {
   Diagnosis: {
@@ -77,17 +91,119 @@ export const FIELD_CONFIG: Record<string, FieldConfig> = {
     pendingOptionField: 'Diagnosis – Pending Option',
     pendingStatusField: 'Diagnosis – Pending Status',
   },
+  'Need for refer': YES_NO,
   'National health programs': { kind: 'select', options: NATIONAL_HEALTH_PROGRAM_OPTIONS },
+  'Refer district': { kind: 'select', options: [] },
+  'Refer facility type': { kind: 'select', options: FACILITY_TYPE_CODE_OPTIONS },
+  'Refer facility name': { kind: 'select', options: [] },
   'Reason for refer': { kind: 'select', options: REASON_FOR_REFER_OPTIONS },
+
+  /* ── History / Symptoms dropdowns ─── */
+  'Mode of delivery (NVD/LSCS)': { kind: 'select', options: ['NVD', 'LSCS'] },
+  'Cry after birth (Immediate/Delayed)': { kind: 'select', options: ['Immediate', 'Delayed'] },
+  'Any history of previous admission in hospital or physical illness': YES_NO,
+  'Any significant family history': YES_NO,
+  'Immunization status': YES_NO,
+  'History of feeding (Breast feed/Top feed)': { kind: 'select', options: ['Breast Feed', 'Top feed'] },
+  'History of feeding (Breast feed/Top feed/Semi solid/Solid)': { kind: 'select', options: ['Breast Feed', 'Top feed'] },
+  'History of contact with TB patient': YES_NO,
+  'History of deworming': YES_NO,
+
+  /* ── Milestones dropdowns (Yes/No) ─── */
+  'Neck holding': YES_NO_REV,
+  'Social smile': YES_NO_REV,
+  'Sitting with support': YES_NO_REV,
+  'Sitting without support': YES_NO_REV,
+  'Standing without support': YES_NO_REV,
+  'Standing with support': YES_NO_REV,
+  'Pincer grasp': YES_NO_REV,
+  'Stranger anxiety': YES_NO_REV,
+  'Bisyllable speech like Ba, Ma, Pa': YES_NO_REV,
+  'Walking without support': YES_NO_REV,
+  'Speaks 5 to 10 words': YES_NO_REV,
+  'Follow simple directions': YES_NO_REV,
+  'Walks up & down stairs with support': YES_NO_REV,
+  'Jumps with both feet': YES_NO_REV,
+  'Scrabbling': YES_NO_REV,
+  'Speaks at least 50 words': YES_NO_REV,
+
+  /* ── General Physical Examination dropdowns ─── */
+  'Pallor': YES_NO,
+  'Jaundice': YES_NO,
+  'Cyanosis': YES_NO,
+  'Jaundice/Cyanosis': YES_NO,
+  'Clubbing': YES_NO,
+  'Lymphadenopathy': YES_NO,
+  'Pedal oedema': YES_NO,
+  'Any skin lesions': YES_NO,
+  'Congenital anomalies': { kind: 'select', options: ['None', 'Cleft lip/palate', 'Clubfoot', 'Ear anomaly', 'Digital anomaly', 'Spine anomaly', 'Others'] },
+  'Anterior fontanelle': { kind: 'select', options: ['Normal', 'Depressed', 'Just Depressed', 'Bulging'] },
+  'Hair texture': { kind: 'select', options: ['Normal', 'Frizzy', 'De-pigmented'] },
+  'Skin texture': { kind: 'select', options: ['Smooth', 'Rough'] },
+  'Skin turgor': { kind: 'select', options: ['Normal', 'Decreased'] },
+  'Wrist widening': YES_NO,
+  'Signs of Vit-A deficiency (Night blindness, Bitot spots, Dryness)': { kind: 'select', options: ['No', 'Night blindness', 'Bitot spots', 'Dryness'] },
+  'Gonadal examination': { kind: 'select', options: ['Normal', 'Abnormal'] },
+  'History of ear discharge': YES_NO,
+  'Speech (Normal/Stammer)': { kind: 'select', options: ['Normal', 'Stammering'] },
+  'IQ': { kind: 'select', options: ['Normal', 'Decline in academic performance', 'Increased agitation', 'Increased Sleep', 'Decreased eye to eye contact of child', 'Inability to sit in one place', 'Decreased interaction with friends', 'Inability to wait for own turn'] },
+
+  /* ── Systemic Examination dropdowns ─── */
+  'Chest': { kind: 'select', options: ['Normal', 'Wheeze', 'Abnormal Sound'] },
+  'CVS': { kind: 'select', options: ['Normal', 'Abnormal Sound'] },
+  'Per abdomen': { kind: 'select', options: ['Normal', 'No abnormality', 'Any distension', 'Organomegaly', 'Dilated veins', 'Umbilicus'] },
+  'CNS': { kind: 'select', options: ['Normal', 'Conscious', 'Altered sensorium', 'Abnormal movements'] },
+  'Hearing': { kind: 'select', options: ['Normal', 'Decreased'] },
+  'Eye – Congenital cataract': YES_NO,
+  'Movement of eye ball with light': YES_NO,
+  'Colour blindness': YES_NO,
+  'Dental examination': { kind: 'select', options: ['Normal', 'Caries', 'Loose denture', 'Malocclusion'] },
+  'Genital examination': { kind: 'select', options: ['Normal', 'Abnormal'] },
+  'Joint examination': { kind: 'select', options: ['Normal', 'Abnormal'] },
+  'Oral examination': { kind: 'select', options: ['Normal', 'Any white patch', 'Abnormality'] },
 };
 
-/**
- * Fields whose "required" state depends on another field in the same Diagnosis section:
- * "Reason for refer" is required once a National Health Program is picked, and
- * "Other disease / diagnosis notes" is required once "Other" is ticked in Diagnosis.
- */
+/** Per-category overrides for fields whose dropdown options differ across categories. */
+const CATEGORY_FIELD_OVERRIDES: Partial<Record<ScreeningCategory, Record<string, SelectFieldConfig>>> = {
+  CAT1: {
+    'CNS': { kind: 'select', options: ['Conscious', 'Altered sensorium', 'Abnormal movements'] },
+  },
+  CAT2: {
+    'Anterior fontanelle': { kind: 'select', options: ['Open', 'Closed'] },
+    'Dental examination': { kind: 'select', options: ['Normal', 'Any abnormality'] },
+  },
+  CAT3: {
+    'CVS': { kind: 'select', options: ['Normal', 'Abnormal'] },
+    'Congenital anomalies': { kind: 'select', options: ['None', 'Cleft lip/palate', 'Clubfoot', 'Ear anomaly', 'Digital anomaly', 'Spine anomaly', 'Any others'] },
+  },
+  CAT4: {
+    'CVS': { kind: 'select', options: ['Normal', 'Abnormal Sound', 'Palpitations', 'Murmur'] },
+    'Per abdomen': { kind: 'select', options: ['Normal', 'Any distension', 'Organomegaly', 'Dilated veins'] },
+    'CNS': { kind: 'select', options: ['Normal', 'Conscious', 'Altered sensorium', 'Abnormal movements', 'Power in all 4 limbs', 'Sensation in all 4 limbs'] },
+  },
+  CAT5: {
+    'CVS': { kind: 'select', options: ['Normal', 'Abnormal Sound', 'Palpitations', 'Murmur'] },
+    'Per abdomen': { kind: 'select', options: ['Normal', 'Any distension', 'Organomegaly', 'Dilated veins'] },
+  },
+  CAT6: {
+    'CVS': { kind: 'select', options: ['Normal', 'Abnormal Sound', 'Palpitations', 'Murmur'] },
+    'Per abdomen': { kind: 'select', options: ['Normal', 'Any distension', 'Organomegaly', 'Dilated veins'] },
+  },
+};
+
+export function buildFieldConfigForCategory(category: ScreeningCategory): Record<string, FieldConfig> {
+  return { ...FIELD_CONFIG, ...(CATEGORY_FIELD_OVERRIDES[category] ?? {}) };
+}
+
+const isReferTriggered = (value: unknown) => value === 'Yes';
+
 const CONDITIONAL_REQUIRED: Record<string, { triggerField: string; isTriggered: (value: unknown) => boolean }> = {
-  'Reason for refer': { triggerField: 'National health programs', isTriggered: (value) => !!value },
+  'National health programs': { triggerField: 'Need for refer', isTriggered: isReferTriggered },
+  'Refer district': { triggerField: 'Need for refer', isTriggered: isReferTriggered },
+  'Refer facility type': { triggerField: 'Need for refer', isTriggered: isReferTriggered },
+  'Refer facility name': { triggerField: 'Need for refer', isTriggered: isReferTriggered },
+  'Reason for refer': { triggerField: 'Need for refer', isTriggered: isReferTriggered },
+  'Reason for refer (other)': { triggerField: 'Reason for refer', isTriggered: (value: unknown) => value === 'Other' },
   'Other disease / diagnosis notes': {
     triggerField: 'Diagnosis',
     isTriggered: (value) => Array.isArray(value) && value.includes('Other'),
@@ -154,8 +270,13 @@ export const CATEGORY_FORM_DEFINITIONS: Record<ScreeningCategory, CategoryFormDe
         fields: [
           'Diagnosis',
           'Other disease / diagnosis notes',
+          'Need for refer',
           'National health programs',
+          'Refer district',
+          'Refer facility type',
+          'Refer facility name',
           'Reason for refer',
+          'Reason for refer (other)',
         ],
       },
       { sectionName: 'Prescription', fields: ['Prescription (if any)'] },
@@ -248,8 +369,13 @@ export const CATEGORY_FORM_DEFINITIONS: Record<ScreeningCategory, CategoryFormDe
         fields: [
           'Diagnosis',
           'Other disease / diagnosis notes',
+          'Need for refer',
           'National health programs',
+          'Refer district',
+          'Refer facility type',
+          'Refer facility name',
           'Reason for refer',
+          'Reason for refer (other)',
         ],
       },
       { sectionName: 'Prescription', fields: ['Prescription (if any)'] },
@@ -340,8 +466,13 @@ export const CATEGORY_FORM_DEFINITIONS: Record<ScreeningCategory, CategoryFormDe
         fields: [
           'Diagnosis',
           'Other disease / diagnosis notes',
+          'Need for refer',
           'National health programs',
+          'Refer district',
+          'Refer facility type',
+          'Refer facility name',
           'Reason for refer',
+          'Reason for refer (other)',
         ],
       },
       { sectionName: 'Prescription', fields: ['Prescription (if any)'] },
@@ -418,8 +549,13 @@ export const CATEGORY_FORM_DEFINITIONS: Record<ScreeningCategory, CategoryFormDe
         fields: [
           'Diagnosis',
           'Other disease / diagnosis notes',
+          'Need for refer',
           'National health programs',
+          'Refer district',
+          'Refer facility type',
+          'Refer facility name',
           'Reason for refer',
+          'Reason for refer (other)',
         ],
       },
       { sectionName: 'Prescription', fields: ['Prescription (if any)'] },
@@ -501,8 +637,13 @@ export const CATEGORY_FORM_DEFINITIONS: Record<ScreeningCategory, CategoryFormDe
         fields: [
           'Diagnosis',
           'Other disease / diagnosis notes',
+          'Need for refer',
           'National health programs',
+          'Refer district',
+          'Refer facility type',
+          'Refer facility name',
           'Reason for refer',
+          'Reason for refer (other)',
         ],
       },
       { sectionName: 'Prescription', fields: ['Prescription (if any)'] },
@@ -583,8 +724,13 @@ export const CATEGORY_FORM_DEFINITIONS: Record<ScreeningCategory, CategoryFormDe
         fields: [
           'Diagnosis',
           'Other disease / diagnosis notes',
+          'Need for refer',
           'National health programs',
+          'Refer district',
+          'Refer facility type',
+          'Refer facility name',
           'Reason for refer',
+          'Reason for refer (other)',
         ],
       },
       { sectionName: 'Prescription', fields: ['Prescription (if any)'] },
@@ -882,7 +1028,6 @@ export function isLongTextField(sectionName: string, fieldName: string): boolean
     value.includes('history') ||
     value.includes('symptoms') ||
     value.includes('notes') ||
-    value.includes('reason') ||
     value.includes('prescription') ||
     value.includes('relevant investigation') ||
     value.includes('family history') ||

@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, NgZone, signal, OnDestroy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith, Subject, switchMap, tap } from 'rxjs';
 
@@ -64,16 +64,49 @@ const DEMO_SUMMARY: DashboardSummary = {
   generatedAt: new Date().toISOString(),
 };
 
-const DEMO_TREND = [
-  1050, 980, 1120, 1200, 1060, 1250, 1300, 1100, 950, 1150,
-  1220, 1080, 1350, 1200, 1180, 1250, 1320, 1150, 980, 1200,
-  1250, 1300, 1380, 1200, 1150, 1280, 1320, 1100, 1180, 1253,
+const DEMO_TREND: number[] = [
+  1200, 1340, 1580, 1420, 1690, 1810, 1950, 2070, 1980, 2240,
+  2180, 2410, 2560, 2320, 2490, 2650, 2770, 2890, 2710, 2980,
+  3100, 2950, 3210, 3380, 3150, 3420, 3570, 3290, 3640, 3800,
 ];
 
 const DEMO_GENDER = [
-  { label: 'Female', count: 39521, color: '#124a7c' },
-  { label: 'Male', count: 34674, color: '#e07040' },
+  { label: 'Female', count: 39521, color: '#0e5550' },
+  { label: 'Male', count: 34674, color: '#40b8a4' },
   { label: 'Transgender', count: 373, color: '#1aa6a0' },
+];
+
+const DISTRICT_PALETTE: Record<string, string> = {
+  'Gurugram': '#FF6B6B',
+  'Faridabad': '#FFA94D',
+  'Hisar': '#E64980',
+  'Karnal': '#4DABF7',
+  'Sonipat': '#F06595',
+  'Panipat': '#51CF66',
+  'Rohtak': '#74C0FC',
+  'Ambala': '#FF922B',
+  'Yamunanagar': '#20C997',
+  'Bhiwani': '#845EF7',
+  'Sirsa': '#94D82D',
+  'Jind': '#FFD43B',
+  'Kurukshetra': '#69DB7C',
+  'Kaithal': '#A9E34B',
+  'Jhajjar': '#FF8787',
+  'Rewari': '#38D9A9',
+  'Palwal': '#DA77F2',
+  'Fatehabad': '#63E6BE',
+  'Mahendragarh': '#40C057',
+  'Panchkula': '#FAB005',
+  'Nuh': '#7950F2',
+  'Hansi': '#CC5DE8',
+  'Charkhi Dadri': '#5C7CFA',
+};
+
+const PALETTE_FALLBACK = [
+  '#FF6B6B', '#FFA94D', '#E64980', '#4DABF7', '#F06595', '#51CF66',
+  '#74C0FC', '#FF922B', '#20C997', '#845EF7', '#94D82D', '#FFD43B',
+  '#69DB7C', '#A9E34B', '#FF8787', '#38D9A9', '#DA77F2', '#63E6BE',
+  '#40C057', '#FAB005', '#7950F2', '#CC5DE8', '#5C7CFA',
 ];
 
 @Component({
@@ -84,9 +117,10 @@ const DEMO_GENDER = [
   styleUrl: './admin-dashboard.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminDashboardPage {
+export class AdminDashboardPage implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly dashboard = inject(DashboardService);
+  private readonly ngZone = inject(NgZone);
 
   readonly mapViewBox = MAP_DATA.viewBox;
   readonly mapDistricts = MAP_DATA.districts;
@@ -97,11 +131,54 @@ export class AdminDashboardPage {
   readonly refreshing = signal(false);
   private readonly refresh$ = new Subject<void>();
 
+  /* ── Period + date filter ─── */
+  readonly periodOptions: ReadonlyArray<{ key: string; label: string }> = [
+    { key: 'today', label: 'Today' },
+    { key: '7d', label: '7 days' },
+    { key: '30d', label: '30 days' },
+    { key: '90d', label: '90 days' },
+    { key: 'all', label: 'All time' },
+    { key: 'custom', label: 'Custom' },
+  ];
+  readonly selectedPeriod = signal('all');
+  readonly dateFrom = signal('');
+  readonly dateTo = signal('');
+
+  selectPeriod(key: string): void {
+    this.selectedPeriod.set(key);
+    if (key !== 'custom') {
+      this.dateFrom.set('');
+      this.dateTo.set('');
+      this.refresh$.next();
+    }
+  }
+  onDateFromChange(event: Event): void {
+    this.dateFrom.set((event.target as HTMLInputElement).value);
+  }
+  onDateToChange(event: Event): void {
+    this.dateTo.set((event.target as HTMLInputElement).value);
+  }
+  applyDateFilter(): void {
+    this.refresh$.next();
+  }
+  clearDateFilter(): void {
+    this.dateFrom.set('');
+    this.dateTo.set('');
+    this.refresh$.next();
+  }
+
   private readonly _raw = toSignal(
     this.refresh$.pipe(
       startWith(undefined),
       tap(() => this.refreshing.set(true)),
-      switchMap(() => this.dashboard.getSummary().pipe(tap(() => this.refreshing.set(false)))),
+      switchMap(() => {
+        const period = this.selectedPeriod();
+        const from = this.dateFrom();
+        const to = this.dateTo();
+        return this.dashboard
+          .getSummary({ period, from: from || undefined, to: to || undefined })
+          .pipe(tap(() => this.refreshing.set(false)));
+      }),
     ),
     { initialValue: null },
   );
@@ -187,12 +264,19 @@ export class AdminDashboardPage {
 
   /* ── Trend sparkline ─── */
 
-  readonly trendValues = computed(() => DEMO_TREND);
+  readonly trendValues = computed(() => {
+    const trend = this.summary()?.dailyTrend;
+    if (trend && trend.length > 0) return trend.map(d => d.count);
+    return DEMO_TREND;
+  });
   readonly trendTotal = computed(() => this.trendValues().reduce((s, v) => s + v, 0));
   readonly trendChange = computed(() => {
-    const total = this.trendTotal();
-    const prev = 31711;
-    const pct = ((total - prev) / prev) * 100;
+    const values = this.trendValues();
+    if (values.length < 2) return '+0.0%';
+    const half = Math.floor(values.length / 2);
+    const recent = values.slice(half).reduce((s, v) => s + v, 0);
+    const prev = values.slice(0, half).reduce((s, v) => s + v, 0) || 1;
+    const pct = ((recent - prev) / prev) * 100;
     return pct >= 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`;
   });
 
@@ -213,6 +297,16 @@ export class AdminDashboardPage {
   });
 
   readonly trendDates = computed(() => {
+    const trend = this.summary()?.dailyTrend;
+    if (trend && trend.length > 0) {
+      const step = Math.max(1, Math.floor(trend.length / 5));
+      const labels: string[] = [];
+      for (let i = 0; i < trend.length; i += step) {
+        const d = new Date(trend[i].date + 'T00:00:00');
+        labels.push(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }));
+      }
+      return labels;
+    }
     const now = new Date();
     const labels: string[] = [];
     for (let i = 29; i >= 0; i -= 6) {
@@ -230,9 +324,9 @@ export class AdminDashboardPage {
     if (!byIncome) return [];
     const seniors = byIncome.OVERALL?.seniors70Plus ?? 0;
     const items = [
-      { label: '₹0 – 1.8 lakh', value: byIncome.UPTO_1_8L?.total ?? 0, color: '#1aa6a0', desc: 'Family income up to ₹1.8 lakh', pct: 0 },
-      { label: '₹1.8 – 3 lakh', value: byIncome.ABOVE_1_8_TO_3L?.total ?? 0, color: '#e07040', desc: 'Family income ₹1.8 – 3 lakh', pct: 0 },
-      { label: '70+ years', value: seniors, color: '#124a7c', desc: 'Senior citizens, irrespective of income', pct: 0 },
+      { label: '₹0 – 1.8 lakh', value: byIncome.UPTO_1_8L?.total ?? 0, color: '#10426F', desc: 'Family income up to ₹1.8 lakh', pct: 0, icon: 'family' },
+      { label: '₹1.8 – 3 lakh', value: byIncome.ABOVE_1_8_TO_3L?.total ?? 0, color: '#1a9a88', desc: 'Family income ₹1.8 – 3 lakh', pct: 0, icon: 'savings' },
+      { label: '70+ years', value: seniors, color: '#e8590c', desc: 'Senior citizens, irrespective of income', pct: 0, icon: 'elderly' },
     ];
     const total = items.reduce((s, d) => s + d.value, 0) || 1;
     return items.map(d => ({ ...d, pct: Math.round((d.value / total) * 100) }));
@@ -309,19 +403,31 @@ export class AdminDashboardPage {
     return { min: 0, max };
   });
 
+  readonly mapLegendTitle = computed(() => {
+    const labels: Record<MapTab, string> = {
+      screenings: 'SCREENINGS', coverage: 'COVERAGE %', completed: 'COMPLETED',
+      pendingLab: 'PENDING LAB', referrals: 'REFERRALS', beneficiaries: 'BENEFICIARIES',
+    };
+    return labels[this.selectedMapTab()];
+  });
+
+  readonly districtColorMap = computed(() => {
+    const map = new Map<string, string>();
+    for (let i = 0; i < this.mapDistricts.length; i++) {
+      const name = this.mapDistricts[i].name;
+      map.set(name, DISTRICT_PALETTE[name] ?? PALETTE_FALLBACK[i % PALETTE_FALLBACK.length] ?? '#74C0FC');
+    }
+    return map;
+  });
+
   districtColor(name: string): string {
-    const metrics = this.districtMetrics();
-    const range = this.mapColorRange();
-    const value = metrics.get(name) ?? 0;
-    const ratio = range.max > 0 ? value / range.max : 0;
-    const r = Math.round(214 - ratio * (214 - 13));
-    const g = Math.round(245 - ratio * (245 - 90));
-    const b = Math.round(242 - ratio * (242 - 82));
-    return `rgb(${r}, ${g}, ${b})`;
+    return this.districtColorMap().get(name) ?? '#74C0FC';
   }
 
+  readonly districtValueMap = computed(() => this.districtMetrics());
+
   districtValue(name: string): number {
-    return this.districtMetrics().get(name) ?? 0;
+    return this.districtValueMap().get(name) ?? 0;
   }
 
   selectDistrict(name: string): void {
@@ -338,9 +444,14 @@ export class AdminDashboardPage {
     const pendingLabCount = s.pendingLabByDistrict.find(d => d.district === name)?.count ?? 0;
     const catRow = s.categoriesByDistrict.find(d => d.district === name);
     const rank = s.districtWiseScreenings.findIndex(d => d.district === name) + 1;
-    const completed = Math.round(screenings * 0.66);
-    const referred = Math.round(screenings * 0.08);
-    const beneficiaries = Math.round(screenings * 6.05);
+
+    const totalScreenings = s.totalScreenings || 1;
+    const completedRatio = s.completedReports / totalScreenings;
+    const referralRatio = s.referrals / totalScreenings;
+    const beneficiaryRatio = s.totalBeneficiaries / totalScreenings;
+    const completed = Math.round(screenings * completedRatio);
+    const referred = Math.round(screenings * referralRatio);
+    const beneficiaries = Math.round(screenings * beneficiaryRatio);
     const coverage = beneficiaries > 0 ? ((screenings / beneficiaries) * 100).toFixed(1) : '0';
     const labCompletion = screenings > 0 ? Math.round(((screenings - pendingLabCount) / screenings) * 100) : 0;
     return {
@@ -356,7 +467,7 @@ export class AdminDashboardPage {
 
   readonly categoryKeys: ReadonlyArray<ScreeningCategory> = ['CAT1', 'CAT2', 'CAT3', 'CAT4', 'CAT5', 'CAT6'];
   readonly categoryLabels = ['0-6 months', '6-59 months', '5-18 years', '18-40 years', '40-60 years', 'Over 60 years'];
-  readonly categoryColors = ['#2f7a3d', '#5aa64a', '#c48a1b', '#124a7c', '#a13a1a', '#5b2c85'];
+  readonly categoryColors = ['#0a3d3d', '#0e5550', '#147a6e', '#1a9a88', '#40b8a4', '#7acfc4'];
 
   readonly categoryRows = computed(() => {
     const counts = this.summary()?.categoryCounts;
@@ -372,7 +483,7 @@ export class AdminDashboardPage {
     return Math.max(...rows.map(r => r.value), 1);
   });
 
-  readonly incomeColors = ['#1aa6a0', '#e07040', '#124a7c', '#0b2a4a', '#9ca3af'];
+  readonly incomeColors = ['#10426F', '#1a9a88', '#e8590c', '#aee4dc', '#d4f0ec'];
   readonly incomeLabels = ['₹0 – 1.8 lakh', '₹1.8 – 3 lakh', '70+ years', 'Above ₹3 lakh', 'Income not recorded'];
 
   readonly categoryByIncomeRows = computed(() => {
@@ -435,6 +546,48 @@ export class AdminDashboardPage {
     return `conic-gradient(${stops.join(', ')})`;
   });
 
+  /* ── SVG ring segments for pipeline, scheme, gender ─── */
+
+  ringSegments(segments: Array<{ pct: number; color: string }>): Array<{ offset: number; dash: number; color: string }> {
+    const circumference = 2 * Math.PI * 45;
+    let cumPct = 0;
+    return segments.filter(s => s.pct > 0).map(seg => {
+      const dash = (seg.pct / 100) * circumference;
+      const offset = -(cumPct / 100) * circumference;
+      cumPct += seg.pct;
+      return { offset, dash, color: seg.color };
+    });
+  }
+
+  readonly pipelineRing = computed(() => {
+    return this.ringSegments(this.donutSegments().map(s => ({ pct: s.pct, color: s.color })));
+  });
+
+  readonly schemeRing = computed(() => {
+    const data = this.schemeData();
+    return this.ringSegments(data.map(d => ({ pct: d.pct, color: d.color })));
+  });
+
+  readonly schemeConcentricRings = computed(() => {
+    const data = this.schemeData();
+    const total = this.summary()?.totalScreenings || 1;
+    const radii = [46, 36, 26];
+    return data.map((d, i) => {
+      const pct = (d.value / total) * 100;
+      const r = radii[i] ?? 26;
+      const c = 2 * Math.PI * r;
+      return { color: d.color, r, pct, dash: (pct / 100) * c, circumference: c };
+    });
+  });
+
+  readonly genderRing = computed(() => {
+    const data = this.genderData();
+    const total = this.genderTotal() || 1;
+    return this.ringSegments(data.map(g => ({ pct: (g.count / total) * 100, color: g.color })));
+  });
+
+  readonly ringCircumference = 2 * Math.PI * 45;
+
   /* ── Misc ─── */
 
   readonly lastUpdated = computed(() => {
@@ -443,6 +596,89 @@ export class AdminDashboardPage {
     const d = new Date(raw);
     return Number.isNaN(d.valueOf()) ? null : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   });
+
+  readonly lastUpdatedTime = computed(() => {
+    const raw = this.summary()?.generatedAt;
+    if (!raw) return '--:--';
+    const d = new Date(raw);
+    if (Number.isNaN(d.valueOf())) return '--:--';
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  });
+
+  readonly selectedPeriodLabel = computed(() => {
+    const key = this.selectedPeriod();
+    return this.periodOptions.find(p => p.key === key)?.label ?? 'All time';
+  });
+
+  /* ── Auto-refresh ─── */
+
+  readonly autoRefresh = signal(true);
+  readonly autoCountdown = signal(180);
+  private autoTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    this.startAutoTimer();
+  }
+
+  ngOnDestroy(): void {
+    this.stopAutoTimer();
+  }
+
+  toggleAutoRefresh(): void {
+    this.autoRefresh.update(v => !v);
+    if (this.autoRefresh()) {
+      this.autoCountdown.set(180);
+      this.startAutoTimer();
+    } else {
+      this.stopAutoTimer();
+    }
+  }
+
+  private startAutoTimer(): void {
+    this.stopAutoTimer();
+    this.ngZone.runOutsideAngular(() => {
+      this.autoTimer = setInterval(() => {
+        if (!this.autoRefresh()) return;
+        const next = this.autoCountdown() - 1;
+        if (next <= 0) {
+          this.autoCountdown.set(180);
+          this.ngZone.run(() => this.refresh$.next());
+        } else {
+          this.autoCountdown.set(next);
+        }
+      }, 1000);
+    });
+  }
+
+  private stopAutoTimer(): void {
+    if (this.autoTimer) {
+      clearInterval(this.autoTimer);
+      this.autoTimer = null;
+    }
+  }
+
+  readonly autoCountdownDisplay = computed(() => {
+    const secs = this.autoCountdown();
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  });
+
+  /* ── Export menu ─── */
+  readonly exportMenuOpen = signal(false);
+
+  toggleExportMenu(): void { this.exportMenuOpen.update(v => !v); }
+  closeExportMenu(): void { this.exportMenuOpen.set(false); }
+
+  exportPdf(): void {
+    this.closeExportMenu();
+    setTimeout(() => window.print(), 200);
+  }
+
+  exportCsv(): void {
+    this.closeExportMenu();
+    this.downloadDistrictRanking();
+  }
 
   readonly mapTabs: ReadonlyArray<{ key: MapTab; label: string }> = [
     { key: 'screenings', label: 'Screenings' },
@@ -454,6 +690,83 @@ export class AdminDashboardPage {
   ];
 
   setMapTab(tab: MapTab): void { this.selectedMapTab.set(tab); }
+
+  /* ── New / Revisit / Families cards ─── */
+
+  readonly newScreenings = computed(() => {
+    const s = this.summary();
+    if (!s) return { count: 0, target: 0, pct: 0 };
+    const revisited = s.pipelineByIncome?.OVERALL?.revisited ?? 0;
+    const firstTime = Math.max(s.totalScreenings - revisited, 0);
+    const target = s.totalBeneficiaries || 0;
+    const pct = target > 0 ? Math.round((firstTime / target) * 100) : 0;
+    return { count: firstTime, target, pct };
+  });
+
+  readonly revisitScreenings = computed(() => {
+    const s = this.summary();
+    return s?.pipelineByIncome?.OVERALL?.revisited ?? 0;
+  });
+
+  readonly familiesCovered = computed(() => {
+    const s = this.summary();
+    if (!s) return { screened: 0, total: 0 };
+    return { screened: 0, total: s.totalFamilies || 0 };
+  });
+
+  readonly trendPeriod = signal<'daily' | 'weekly'>('weekly');
+
+  /* ── Pending lab tests ─── */
+
+  readonly pendingLabDistrictFilter = signal('all');
+
+  readonly pendingLabRows = computed(() => {
+    const data = this.summary()?.pendingLabByDistrict ?? [];
+    const filter = this.pendingLabDistrictFilter();
+    if (filter === 'all') return data;
+    return data.filter(d => d.district === filter);
+  });
+
+  readonly pendingLabTotal = computed(() =>
+    this.pendingLabRows().reduce((s, d) => s + d.count, 0),
+  );
+
+  readonly pendingLabMax = computed(() => {
+    const rows = this.pendingLabRows();
+    return rows.length > 0 ? Math.max(...rows.map(d => d.count)) : 1;
+  });
+
+  readonly pendingLabDistrictOptions = computed(() =>
+    this.summary()?.pendingLabByDistrict.map(d => d.district) ?? [],
+  );
+
+  readonly showAllPendingLab = signal(false);
+  readonly visiblePendingLabRows = computed(() => {
+    const rows = this.pendingLabRows();
+    return this.showAllPendingLab() ? rows : rows.slice(0, 10);
+  });
+
+  readonly showAllDistricts = signal(false);
+  readonly visibleDistricts = computed(() => {
+    const rows = this.allDistricts();
+    return this.showAllDistricts() ? rows : rows.slice(0, 10);
+  });
+
+  toggleShowAllPendingLab(): void {
+    this.showAllPendingLab.update(v => !v);
+  }
+
+  toggleShowAllDistricts(): void {
+    this.showAllDistricts.update(v => !v);
+  }
+
+  setPendingLabDistrict(event: Event): void {
+    this.pendingLabDistrictFilter.set((event.target as HTMLSelectElement).value);
+  }
+
+  onPeriodDropdownChange(event: Event): void {
+    this.selectPeriod((event.target as HTMLSelectElement).value);
+  }
 
   downloadDistrictRanking(): void {
     const rows = this.allDistricts().map(d => [d.district, d.count]);

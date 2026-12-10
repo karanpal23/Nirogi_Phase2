@@ -13,6 +13,24 @@ public class ScreeningDataViewDTO {
 
     private String category;
 
+    private String memberId;
+
+    private String pppId;
+
+    private String firstName;
+
+    private String lastName;
+
+    private Integer age;
+
+    private String dateOfBirth;
+
+    private String gender;
+
+    private String districtName;
+
+    private String facilityName;
+
     private String historySection;
 
     private String generalExamSection;

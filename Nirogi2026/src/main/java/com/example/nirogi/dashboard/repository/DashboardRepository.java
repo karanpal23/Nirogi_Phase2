@@ -105,6 +105,25 @@ public interface DashboardRepository extends Repository<ScreeningRecord, Long> {
             @Param("doctorId") Long doctorId,
             @Param("limit") int limit);
 
+    /**
+     * Daily screening counts for the last 30 days, scoped as above. Each row is one
+     * calendar day (yyyy-MM-dd) with its screening count. Days with zero screenings
+     * are absent - the aggregator zero-fills them.
+     */
+    @Query(value =
+            "SELECT CAST(s.screening_date AS DATE) AS day, COUNT(*) AS count " +
+            "FROM screening_record s " +
+            "WHERE s.screening_date >= :since " +
+            "AND (:districtId IS NULL OR s.district_id = :districtId) " +
+            "AND (:doctorId IS NULL OR s.doctor_id = :doctorId) " +
+            "GROUP BY CAST(s.screening_date AS DATE) " +
+            "ORDER BY day",
+            nativeQuery = true)
+    List<DashboardProjections.DailyTrendView> dailyTrend(
+            @Param("since") LocalDateTime since,
+            @Param("districtId") Long districtId,
+            @Param("doctorId") Long doctorId);
+
     /** Top diagnoses by occurrence (native, from the indexed diagnosis_code column), scoped as above. */
     @Query(value =
             "SELECT i.diagnosis_code AS diagnosis, COUNT(*) AS count " +

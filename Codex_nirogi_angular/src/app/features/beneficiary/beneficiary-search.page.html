@@ -1,9 +1,12 @@
+@if (!reportReferenceId()) {
 <app-page-header
   eyebrow="Beneficiary master"
   title="Search by PPP ID"
   subtitle="Search beneficiary family members by PPP ID. District is optional and can remain blank for broader permitted lookup."
 />
+}
 
+@if (!reportReferenceId()) {
 <section class="panel">
   <form class="panel__body search-form" [formGroup]="form">
     <label class="field search-field">
@@ -40,7 +43,7 @@
   </div>
 
   @if (results().content.length) {
-    <cdk-virtual-scroll-viewport itemSize="72" class="viewport">
+    <cdk-virtual-scroll-viewport itemSize="72" minBufferPx="200" maxBufferPx="400" class="viewport">
       <article *cdkVirtualFor="let beneficiary of results().content; trackBy: trackMemberId" class="result-row">
         <div>
           <strong>{{ beneficiary.firstName }} {{ beneficiary.lastName }}</strong>
@@ -93,6 +96,7 @@
     </div>
   }
 </section>
+}
 
 <!-- ── Screening history modal ─────────────────────────────────────────── -->
 @if (historyMemberId()) {
@@ -148,83 +152,83 @@
   </div>
 }
 
-<!-- ── Screening report modal ──────────────────────────────────────────── -->
+<!-- ── Screening report inline view ────────────────────────────────────── -->
 @if (reportReferenceId()) {
-  <div class="report-backdrop" role="dialog" aria-modal="true" aria-labelledby="report-title">
-    <div class="report-card">
-      <div class="report-topbar">
-        <div>
-          <h2 id="report-title">Screening Report</h2>
-          @if (reportData(); as data) {
-            <p class="report-ref">{{ data.referenceId }} &middot; {{ data.category }}</p>
-          }
-        </div>
-        <div class="report-topbar-actions">
-          @if (reportData()) {
-            <button type="button" class="primary-button sm" (click)="printReport()">
-              &#x1F4E5;&nbsp;Download PDF
-            </button>
-          }
-          <button type="button" class="report-close" aria-label="Close" (click)="closeReport()">
-            &#x2715;
-          </button>
-        </div>
+  <div class="report-inline">
+    <div class="report-topbar">
+      <div>
+        <h2 id="report-title">Screening Report</h2>
+        @if (reportData(); as data) {
+          <p class="report-ref">{{ data.referenceId }} &middot; {{ data.category }}</p>
+        }
       </div>
+      <div class="report-topbar-actions">
+        @if (reportData()) {
+          <button type="button" class="primary-button sm" (click)="printReport()">
+            &#x1F4E5;&nbsp;Download PDF
+          </button>
+        }
+        <button type="button" class="report-close" aria-label="Close" (click)="closeReport()">
+          &#x2715;
+        </button>
+      </div>
+    </div>
 
-      @if (reportLoading()) {
-        <p class="muted report-state">Loading report...</p>
-      } @else if (reportError()) {
-        <p class="alert report-state">{{ reportError() }}</p>
-      } @else if (reportData(); as data) {
+    @if (reportLoading()) {
+      <p class="muted report-state">Loading report...</p>
+    } @else if (reportError()) {
+      <p class="alert report-state">{{ reportError() }}</p>
+    } @else if (reportData(); as data) {
 
-        <!-- ── Printable region (id used by printReport()) ──────────── -->
-        <div class="report-scroll" id="nirogi-report-printable">
+      <!-- ── Printable region (id used by printReport()) ──────────── -->
+      <div class="report-body" id="nirogi-report-printable">
 
-          <!-- Patient header -->
-          <div class="rpt-header">
-            <p class="rpt-org">NIROGI HARYANA — HEALTH SCREENING REPORT</p>
-            <h1>{{ data.firstName }} {{ data.lastName }}</h1>
+        <!-- Patient header -->
+        <div class="rpt-header">
+          <p class="rpt-org">NIROGI HARYANA — HEALTH SCREENING REPORT</p>
+          <h1>{{ data.firstName }} {{ data.lastName }}</h1>
+          <p>
+            PPP&nbsp;{{ data.pppId }}
+            @if (data.gender) { &middot; {{ data.gender }} }
+            @if (data.age) { &middot; {{ data.age }}&nbsp;yrs }
+            @if (data.dateOfBirth) { &middot; DOB&nbsp;{{ data.dateOfBirth }} }
+          </p>
+          @if (data.districtName || data.facilityName) {
             <p>
-              PPP&nbsp;{{ data.pppId }}
-              @if (data.gender) { &middot; {{ data.gender }} }
-              @if (data.age) { &middot; {{ data.age }}&nbsp;yrs }
-              @if (data.dateOfBirth) { &middot; DOB&nbsp;{{ data.dateOfBirth }} }
+              @if (data.districtName) { {{ data.districtName }} }
+              @if (data.districtName && data.facilityName) { &middot; }
+              @if (data.facilityName) { {{ data.facilityName }} }
             </p>
-            @if (data.districtName || data.facilityName) {
-              <p>
-                @if (data.districtName) { {{ data.districtName }} }
-                @if (data.districtName && data.facilityName) { &middot; }
-                @if (data.facilityName) { {{ data.facilityName }} }
-              </p>
-            }
-            <p>Ref:&nbsp;{{ data.referenceId }} &middot; Category&nbsp;{{ data.category }}</p>
-          </div>
+          }
+          <p>Ref:&nbsp;{{ data.referenceId }} &middot; Category&nbsp;{{ data.category }}</p>
+        </div>
 
-          <!-- Clinical sections -->
-          @if (reportSections().length) {
+        <!-- Clinical sections in compact two-column grid -->
+        @if (reportSections().length) {
+          <div class="rpt-sections-grid">
             @for (section of reportSections(); track section.sectionName) {
               <div class="rpt-section">
                 <h3 class="rpt-section-title">{{ section.sectionName }}</h3>
                 @for (field of section.fields; track field.label) {
-                  <div class="rpt-field">
+                  <div class="rpt-field" [class.rpt-field--na]="field.value === 'NA'">
                     <span class="rpt-label">{{ field.label }}</span>
                     <span class="rpt-value">{{ field.value }}</span>
                   </div>
                 }
               </div>
             }
-          } @else {
-            <p class="muted">No clinical data recorded for this screening.</p>
-          }
-
-          <!-- Footer (shows in print too) -->
-          <div class="rpt-footer">
-            <p>Generated on {{ today | date: 'dd MMM yyyy' }} &mdash; Nirogi Haryana Health Screening Programme</p>
           </div>
-        </div>
-        <!-- end printable region -->
+        } @else {
+          <p class="muted">No clinical data recorded for this screening.</p>
+        }
 
-      }
-    </div>
+        <!-- Footer (shows in print too) -->
+        <div class="rpt-footer">
+          <p>Generated on {{ today | date: 'dd MMM yyyy' }} &mdash; Nirogi Haryana Health Screening Programme</p>
+        </div>
+      </div>
+      <!-- end printable region -->
+
+    }
   </div>
 }
