@@ -97,10 +97,12 @@ export class SuccessStoriesPage {
   readonly form = this.fb.group({
     beneficiaryName: ['', [Validators.required, Validators.maxLength(100), noPersonalData]],
     fatherName: ['', [Validators.required, Validators.maxLength(100)]],
-    age: [0, [Validators.required, Validators.min(0), Validators.max(150)]],
+    age: [0, [Validators.required, Validators.min(1), Validators.max(150)]],
     ageUnit: ['YEARS' as 'YEARS' | 'MONTHS', Validators.required],
     mobile: ['', [Validators.required, indianMobile]],
     pppNo: ['', [Validators.required, Validators.pattern(/^\d[A-Za-z]{3}\d{4}$/)]],
+    districtId: [null as number | null, Validators.required],
+    districtName: ['', Validators.required],
     diagnosis: ['', [Validators.required, Validators.maxLength(200)]],
     detectedAt: ['', Validators.required],
     detectedBy: ['', Validators.required],
@@ -147,6 +149,7 @@ export class SuccessStoriesPage {
 
   startEdit(story: SuccessStory): void {
     this.editingId.set(story.id);
+    const dist = this.districts().find((d) => d.name === story.district);
     this.form.patchValue({
       beneficiaryName: story.beneficiaryName,
       fatherName: story.fatherName,
@@ -154,6 +157,8 @@ export class SuccessStoriesPage {
       ageUnit: story.ageUnit,
       mobile: story.mobile,
       pppNo: story.pppNo,
+      districtId: dist?.id ?? null,
+      districtName: story.district ?? '',
       diagnosis: story.diagnosis,
       detectedAt: story.detectedAt,
       detectedBy: story.detectedBy,
@@ -161,6 +166,12 @@ export class SuccessStoriesPage {
       consentGiven: story.consentGiven,
     });
     this.formOpen.set(true);
+  }
+
+  onDistrictChange(): void {
+    const id = this.form.controls.districtId.value;
+    const dist = this.districts().find((d) => d.id === id);
+    this.form.controls.districtName.setValue(dist?.name ?? '');
   }
 
   cancelForm(): void {

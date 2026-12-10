@@ -77,21 +77,34 @@
             }
           </label>
           <label class="field">
-            <span class="field__label">Diagnosis <abbr title="required">*</abbr></span>
-            <input formControlName="diagnosis" />
+            <span class="field__label">District <abbr title="required">*</abbr></span>
+            <select formControlName="districtId" (change)="onDistrictChange()">
+              <option [ngValue]="null" disabled>Select district</option>
+              @for (d of districts(); track d.id) {
+                <option [ngValue]="d.id">{{ d.name }}</option>
+              }
+            </select>
+            @if (form.controls.districtId.touched && form.controls.districtId.errors?.['required']) {
+              <small class="field__err">Required</small>
+            }
           </label>
         </div>
 
         <div class="g2">
           <label class="field">
+            <span class="field__label">Diagnosis <abbr title="required">*</abbr></span>
+            <input formControlName="diagnosis" />
+          </label>
+          <label class="field">
             <span class="field__label">Detected at (facility) <abbr title="required">*</abbr></span>
             <input formControlName="detectedAt" />
           </label>
-          <label class="field">
-            <span class="field__label">Detected by <abbr title="required">*</abbr></span>
-            <input formControlName="detectedBy" />
-          </label>
         </div>
+
+        <label class="field">
+          <span class="field__label">Detected by <abbr title="required">*</abbr></span>
+          <input formControlName="detectedBy" />
+        </label>
 
         <label class="field">
           <span class="field__label">Treatment and recovery <abbr title="required">*</abbr></span>

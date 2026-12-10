@@ -337,6 +337,8 @@ export interface SuccessStoryDraft {
   ageUnit: StoryAgeUnit;
   mobile: string;
   pppNo: string;
+  districtId: number | null;
+  districtName: string;
   diagnosis: string;
   detectedAt: string;
   detectedBy: string;
