@@ -80,7 +80,7 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         loadComponent: () =>
           import('./features/success-stories/success-stories.page').then((m) => m.SuccessStoriesPage),
-        data: { roles: ['SUPERADMIN', 'NODAL_OFFICER'] },
+        data: { roles: ['SUPERADMIN', 'ADMIN', 'NODAL_OFFICER'] },
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

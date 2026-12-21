@@ -45,7 +45,7 @@ public class SuccessStoryController {
     }
 
     @PostMapping("/review")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN')")
     public ResponseEntity<SuccessStoryResponseDTO> reviewStory(@Valid @RequestBody ReviewActionDTO dto) {
         Long reviewerId = SecurityUtil.getCurrentUserId();
         return ResponseEntity.ok(successStoryService.reviewStory(dto, reviewerId));

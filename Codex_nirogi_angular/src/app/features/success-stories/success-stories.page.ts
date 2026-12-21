@@ -54,7 +54,10 @@ export class SuccessStoriesPage {
   readonly toneFor = toneFor;
   readonly ageUnits = AGE_UNIT_OPTIONS;
 
-  readonly isReviewer = computed(() => this.auth.currentUser()?.role === 'SUPERADMIN');
+  readonly isReviewer = computed(() => {
+    const role = this.auth.currentUser()?.role;
+    return role === 'ADMIN' || role === 'SUPERADMIN';
+  });
   readonly isAuthor = computed(() => this.auth.currentUser()?.role === 'NODAL_OFFICER');
   readonly subtitle = computed(() => {
     const user = this.auth.currentUser();
