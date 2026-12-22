@@ -266,6 +266,17 @@ export interface DashboardSummary {
   /** Always carries all four bands (zero-filled) so the filter needs no round trip. */
   pipelineByIncome: Record<DashboardIncomeBand, PipelineStats>;
   districtWiseScreenings: Array<{ district: string; count: number }>;
+  /**
+   * PPP members (the target population) per district. Optional until the backend sends it;
+   * the dashboard ranks districts by screened / beneficiaries when it is present.
+   */
+  beneficiariesByDistrict?: Array<{ district: string; count: number }>;
+  /**
+   * Optional targets for the visit cards. `revisitTarget` is the number of repeat
+   * screenings planned; `familiesScreened` is how many PPP families have a screening
+   * (compared with `totalFamilies`). Missing values show as "not set".
+   */
+  targets?: { revisitTarget?: number; familiesScreened?: number };
   /** Per-district CAT1..CAT6 split - drives the combined categories x district panel. */
   categoriesByDistrict: Array<{
     district: string;

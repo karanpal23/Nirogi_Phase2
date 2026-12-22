@@ -29,21 +29,23 @@
     <div class="hero__inner">
       <div class="hero__copy">
         <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>Government of Haryana · Health Department</p>
+        <!-- Angular drops whitespace between tags, so each real space is written as &ngsp; -->
         <h1 id="hero-title">
           <span class="w" style="--d: 0">Free</span>&ngsp;<span class="w" style="--d: 1">comprehensive</span>&ngsp;<span class="w" style="--d: 2">health</span>&ngsp;<span class="w" style="--d: 3">check-up</span>&ngsp;<span class="w" style="--d: 4">for</span>&ngsp;<span class="w" style="--d: 5">families</span>&ngsp;<span class="w" style="--d: 6">having</span>&ngsp;<span class="w" style="--d: 7">annual</span>&ngsp;<span class="w" style="--d: 8">family</span>&ngsp;<span class="w" style="--d: 9">income</span>&ngsp;<span class="hl hl--1">up to ₹3&nbsp;lakh,</span>&ngsp;<span class="w" style="--d: 5">and</span>&ngsp;<span class="w" style="--d: 6">everyone</span>&ngsp;<span class="hl hl--2">aged&nbsp;70+</span>
         </h1>
         <p class="lead">
           NIROGI Haryana, <em>New Initiative for Robust and Good Health in Haryana</em>, offers a complete health
           check-up with lab tests, free of cost. Families can have a repeat check-up two years after the last one.
+         
         </p>
 
         <div class="hero__cta">
-          <button type="button" class="btn btn--accent btn--lg" (click)="scrollTo('stories')">
+          <a class="btn btn--accent btn--lg" routerLink="/download-patient-report">
             <svg class="ico-down" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
-            Read success stories
-          </button>
+            Download patient report
+          </a>
+          <button type="button" class="btn btn--ghost btn--lg" (click)="scrollTo('stories')">Read success stories</button>
           <button type="button" class="btn btn--ghost btn--lg" (click)="scrollTo('how')">How it works</button>
-          <a class="btn btn--ghost btn--lg" [routerLink]="loggedIn() ? '/dashboard' : '/login'">{{ loggedIn() ? 'Dashboard' : 'Staff login' }}</a>
         </div>
       </div>
 
@@ -285,6 +287,7 @@
       @for (item of nav; track item.id) {
         <button type="button" (click)="scrollTo(item.id)">{{ item.label }}</button>
       }
+      <a routerLink="/download-patient-report">Download patient report</a>
     </nav>
   </div>
   <p class="foot__legal">
@@ -308,6 +311,7 @@
       </button>
 
       @if (s.beforePhotoUrl && s.afterPhotoUrl) {
+        <!-- Drag the handle (or use the arrow keys) to compare before and after -->
         <div class="compare" [style.--pos]="compare() + '%'">
           <img class="compare__img" [src]="s.afterPhotoUrl" [alt]="s.firstName + ' after treatment'" />
           <img class="compare__img compare__img--before" [src]="s.beforePhotoUrl" [alt]="s.firstName + ' before treatment'" />

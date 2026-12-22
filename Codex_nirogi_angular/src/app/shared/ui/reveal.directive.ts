@@ -1,5 +1,12 @@
 import { Directive, ElementRef, OnDestroy, OnInit, inject, output } from '@angular/core';
 
+/**
+ * Fades an element in the first time it scrolls into view.
+ * Usage: <section appReveal>. Add `class="reveal"` styles in the host component's CSS:
+ *   .reveal { opacity: 0; transform: translateY(18px); transition: ... }
+ *   .reveal.is-visible { opacity: 1; transform: none; }
+ * Emits `revealed` once. Without IntersectionObserver or with reduced motion, shows at once.
+ */
 @Directive({ selector: '[appReveal]', standalone: true, host: { class: 'reveal' } })
 export class RevealDirective implements OnInit, OnDestroy {
   readonly revealed = output<void>();

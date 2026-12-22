@@ -23,6 +23,11 @@
   --haryana-green-600: #228DA5;
   --haryana-green-100: #CCE8F0;
   --haryana-green-50: #E8F4F8;
+  --accent-orange-700: #D9731A;
+  --accent-orange-600: #F28C28;
+  --accent-orange-100: #FDE8D3;
+  --sidebar-bg: #0B2E50;
+  --sidebar-bg-2: #10426F;
   --teal-800: var(--haryana-green-800);
   --teal-700: var(--haryana-green-700);
   --teal-600: var(--haryana-green-600);
@@ -355,4 +360,17 @@ textarea:focus-visible {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+
+/* ── Modern polish: routed page fade-in (global so it reaches routed hosts) ── */
+@keyframes appPageIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.workspace > :not(router-outlet) {
+  display: block;
+  animation: appPageIn 0.35s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace > :not(router-outlet) { animation: none; }
 }

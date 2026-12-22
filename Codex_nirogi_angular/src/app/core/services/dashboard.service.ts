@@ -53,6 +53,34 @@ export class DashboardService {
   }
 
   /**
+   * Screening counts over time for a longer window than the summary's 30-day
+   * `dailyTrend` (used for the yearly view). Returns `null` when the server cannot
+   * provide it, so the UI can say so instead of showing made-up numbers.
+   */
+  getScreeningTrend(period: 'YEAR'): Observable<Array<{ date: string; count: number }> | null> {
+    const params = new HttpParams().set('period', period);
+    return this.http
+      .get<Array<{ date: string; count: number }>>(apiUrl('/dashboard/screening-trend'), { params })
+      .pipe(catchError(() => of(null)));
+  }
+
+  /**
+   * Pending-lab screening counts per facility inside one district. Returns `null`
+   * when the server cannot provide it, so the UI can say so instead of guessing.
+   */
+  getPendingLabByFacility(
+    district: string,
+  ): Observable<Array<{ facility: string; count: number }> | null> {
+    const params = new HttpParams().set('district', district);
+    return this.http
+      .get<Array<{ facility: string; count: number }>>(
+        apiUrl('/dashboard/pending-lab-by-facility'),
+        { params },
+      )
+      .pipe(catchError(() => of(null)));
+  }
+
+  /**
    * Pending-lab screening counts per district for the requested window. Kept out
    * of the summary so the chip filter can swap windows without invalidating anything.
    */

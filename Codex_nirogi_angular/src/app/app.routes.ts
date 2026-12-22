@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { adminDashboardOnlyGuard } from './core/auth/admin-only.guard';
 import { roleChildGuard, roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
@@ -16,7 +17,7 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [authGuard],
-    canActivateChild: [roleChildGuard],
+    canActivateChild: [roleChildGuard, adminDashboardOnlyGuard],
     loadComponent: () => import('./features/layout/app-shell.component').then((m) => m.AppShellComponent),
     children: [
       {
@@ -80,7 +81,7 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         loadComponent: () =>
           import('./features/success-stories/success-stories.page').then((m) => m.SuccessStoriesPage),
-        data: { roles: ['SUPERADMIN', 'ADMIN', 'NODAL_OFFICER'] },
+        data: { roles: ['SUPERADMIN', 'NODAL_OFFICER'] },
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

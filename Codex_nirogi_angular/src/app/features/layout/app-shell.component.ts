@@ -37,6 +37,9 @@ export class AppShellComponent {
   private readonly router = inject(Router);
 
   readonly sidebarCollapsed = signal(false);
+
+  /** ADMIN accounts see the dashboard only: no sidebar, no notifications, just their name and logout. */
+  readonly adminOnly = computed(() => this.auth.currentUser()?.role === 'ADMIN');
   toggleSidebar(): void { this.sidebarCollapsed.update((v) => !v); }
 
   readonly navItems = computed(() => NAV_ITEMS.filter((item) => this.auth.hasAnyRole(item.roles)));
@@ -72,6 +75,8 @@ export class AppShellComponent {
   });
 
   constructor() {
-    this.notifications.connect();
+    if (!this.adminOnly()) {
+      this.notifications.connect();
+    }
   }
 }

@@ -1,5 +1,11 @@
 import { Directive, ElementRef, LOCALE_ID, OnDestroy, effect, inject, input } from '@angular/core';
 
+/**
+ * Counts a number up (or down) to its new value, so figures ease in instead of snapping.
+ * Usage: <strong [appCountUp]="total"></strong>. Whole numbers only.
+ * Pass `countUpLocale="en-IN"` for Indian digit grouping (1,59,67,237).
+ * Shows the final value straight away when the user prefers reduced motion.
+ */
 @Directive({ selector: '[appCountUp]', standalone: true })
 export class CountUpDirective implements OnDestroy {
   readonly appCountUp = input.required<number>();

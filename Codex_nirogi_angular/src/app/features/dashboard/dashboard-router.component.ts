@@ -22,6 +22,6 @@ export class DashboardRouterComponent {
 
   readonly isAdmin = computed(() => {
     const role = this.auth.currentUser()?.role;
-    return role === 'SUPERADMIN' || role === 'ADMIN';
+    return role === 'SUPERADMIN' || role === 'ADMIN' || role === 'NODAL_OFFICER';
   });
 }

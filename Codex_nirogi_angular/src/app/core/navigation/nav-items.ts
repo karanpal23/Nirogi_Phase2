@@ -53,6 +53,6 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Success Stories',
     route: '/success-stories',
     icon: 'star',
-    roles: ['ADMIN', 'NODAL_OFFICER'],
+    roles: ['SUPERADMIN', 'NODAL_OFFICER'],
   },
 ];

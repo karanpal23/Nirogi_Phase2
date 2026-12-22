@@ -23,6 +23,7 @@ import { CountUpDirective } from '../../shared/ui/count-up.directive';
 import { RevealDirective } from '../../shared/ui/reveal.directive';
 import { ageLabel, excerpt, toneFor } from '../success-stories/story-format';
 
+/** Page sections reachable from the menu, in page order. */
 const NAV: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'stories', label: 'Success stories' },
   { id: 'how', label: 'How it works' },
@@ -31,12 +32,16 @@ const NAV: ReadonlyArray<{ id: string; label: string }> = [
 
 interface Leader {
   id: string;
+  /** Designation, shown above the name. */
   role: string;
   name: string;
   tone: 'orange' | 'blue' | 'teal' | 'green' | 'navy';
+  /** Add a picture later by setting this, for example '/img/leaders/cm.jpg'. Without it an icon is shown. */
   photoUrl?: string;
 }
 
+/* Office holders, in order of seniority, shown in one row. These are public details as of November 2026: the
+   Chief Minister, Health Minister, ACS Health and DG Health come from news reports and government orders. Postings change, so check this list before going live. */
 const LEADERS: ReadonlyArray<Leader> = [
   { id: 'cm', role: 'Chief Minister', name: 'Shri Nayab Singh Saini', tone: 'orange' },
   { id: 'hm', role: 'Health Minister', name: 'Smt. Arti Singh Rao', tone: 'blue' },
@@ -44,6 +49,9 @@ const LEADERS: ReadonlyArray<Leader> = [
   { id: 'dg', role: 'Director General, Health Services', name: 'Dr. Manish Bansal', tone: 'green' },
 ];
 
+/* Current rules: income limit ₹3 lakh, everyone aged 70 and above at any income, and repeat check-ups
+   from 23 February 2026. The facility count comes from the SOP of Nov 2022, which has not been updated:
+   check it against the latest data before the page goes live. */
 const STATS: ReadonlyArray<{
   value: number;
   prefix?: string;
@@ -81,6 +89,7 @@ const STEPS: ReadonlyArray<{ title: string; text: string }> = [
   },
 ];
 
+/** Key facts shown as tiles in the About panel. `icon` picks the drawing in the template. */
 const ABOUT_FACTS: ReadonlyArray<{ icon: 'income' | 'senior' | 'repeat' | 'id' | 'records' | 'care'; text: string; tone: 'blue' | 'orange' | 'teal' | 'green' }> = [
   { icon: 'income', tone: 'blue', text: 'For families with an annual income of up to ₹3 lakh (earlier, up to ₹1.8 lakh) and' },
   { icon: 'senior', tone: 'orange', text: 'For everyone aged 70 and above, whatever their family income' },
@@ -90,6 +99,8 @@ const ABOUT_FACTS: ReadonlyArray<{ icon: 'income' | 'senior' | 'repeat' | 'id' |
   { icon: 'care', tone: 'orange', text: 'Treatment, or a referral to a specialist, in case of an abnormal lab report' },
 ];
 
+
+/** Plus signs and hearts that drift up through the hero. `x` is the left position in %. */
 const FLOATERS: ReadonlyArray<{ x: number; size: number; dur: number; delay: number; glyph: string }> = [
   { x: 5, size: 18, dur: 16, delay: 3, glyph: '+' },
   { x: 13, size: 26, dur: 22, delay: 9, glyph: '♥' },
@@ -137,6 +148,7 @@ export class HomePage {
   readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   readonly main = viewChild<ElementRef<HTMLElement>>('main');
 
+  /** Signed-in staff get a shortcut to their dashboard instead of the login button. */
   readonly loggedIn = computed(() => this.auth.currentUser() !== null);
 
   readonly scrolled = signal(false);
@@ -144,11 +156,15 @@ export class HomePage {
   readonly menuOpen = signal(false);
   readonly statsOn = signal(false);
 
+  /* ───────────── Success stories ───────────── */
+
   readonly state = signal<'loading' | 'ready' | 'error'>('loading');
   readonly stories = signal<PublicSuccessStory[]>([]);
   readonly district = signal('');
+  /** Index of the set of three stories on screen. "View more" replaces the set, so the section stays one screen tall. */
   readonly page = signal(0);
   readonly selected = signal<PublicSuccessStory | null>(null);
+  /** Position (0-100) of the before/after slider in the story pop-up. */
   readonly compare = signal(50);
   readonly skeletons = [0, 1, 2];
 
@@ -169,6 +185,7 @@ export class HomePage {
   constructor() {
     this.loadStories();
 
+    // Stop the page behind the pop-up from scrolling, and focus the close button when it opens.
     effect(() => {
       const open = this.selected() !== null;
       this.doc.body.style.overflow = open ? 'hidden' : '';
@@ -184,6 +201,10 @@ export class HomePage {
     afterNextRender(() => this.listen());
   }
 
+  /**
+   * Scroll progress, the "back to top" button and the hero spotlight. These listeners run outside
+   * Angular's change detection and write straight to CSS variables, so scrolling stays smooth.
+   */
   private listen(): void {
     const win = this.doc.defaultView;
     if (!win) return;
@@ -280,6 +301,7 @@ export class HomePage {
     if (event.target === event.currentTarget) this.closeStory();
   }
 
+  /** The pop-up has a few focusable controls; Tab cycles between them without leaving the pop-up. */
   keepFocus(event: KeyboardEvent): void {
     if (event.key !== 'Tab') return;
     const card = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('.modal__card');
@@ -305,12 +327,16 @@ export class HomePage {
     return story.treatment.split(/\n+/).map((p) => p.trim()).filter(Boolean);
   }
 
+  /* ───────────── Page behaviour ───────────── */
+
   private prefersReducedMotion(): boolean {
     return this.doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   }
 
+  /** Smooth scroll to a section. Real links would break the app's hash routing. */
   scrollTo(id: string): void {
     this.menuOpen.set(false);
+    // Going to "About" from the menu or footer also opens it.
     this.doc.getElementById(id)?.scrollIntoView({ behavior: this.prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   }
 
